@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MERKAVAH STUDIO — The Great Library & Sanctuary</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b3b66;
+      touch-action: none;
+    }
+    #scene-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active { cursor: grabbing; }
+
+    #scene-root { z-index: 0; }
+    #library-ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; direction: rtl; color: #f8edcf; font-family: "Arial", "Noto Sans Hebrew", sans-serif; }
+    #library-topbar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; right: 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; pointer-events:auto; }
+    .brand-mark { display:flex; flex-direction:column; gap:2px; padding:10px 14px; border:1px solid rgba(222,181,104,.35); border-radius:15px; background:rgba(8,16,29,.60); backdrop-filter:blur(16px); box-shadow:0 8px 30px rgba(0,0,0,.18); }
+    .brand-mark strong { font-size:12px; letter-spacing:.19em; color:#e8c47c; }
+    .brand-mark span { font-size:10px; color:#d5c8aa; letter-spacing:.08em; }
+    #zone-nav { display:flex; gap:7px; }
+    .zone-btn, .glass-btn { border:1px solid rgba(225,190,119,.36); color:#f7e7c3; background:rgba(8,16,29,.64); border-radius:999px; padding:10px 14px; font-size:12px; cursor:pointer; backdrop-filter:blur(16px); transition:background .25s,border-color .25s,transform .25s; }
+    .zone-btn:hover, .glass-btn:hover { background:rgba(127,91,43,.42); border-color:rgba(250,213,145,.78); }
+    .zone-btn.active { background:linear-gradient(135deg,rgba(166,112,43,.66),rgba(38,71,94,.72)); border-color:rgba(255,220,155,.82); box-shadow:0 0 22px rgba(220,169,83,.18); }
+    #library-drawer { position:absolute; top:78px; right:15px; bottom:16px; width:min(355px, calc(100vw - 30px)); display:flex; flex-direction:column; overflow:hidden; pointer-events:auto; border:1px solid rgba(225,190,119,.32); border-radius:22px; background:linear-gradient(160deg,rgba(9,18,32,.88),rgba(15,25,38,.77)); backdrop-filter:blur(18px); box-shadow:0 24px 70px rgba(0,0,0,.32); }
+    .drawer-head { padding:18px 18px 12px; border-bottom:1px solid rgba(225,190,119,.16); }
+    .drawer-kicker { color:#c99e5c; font-size:10px; letter-spacing:.2em; margin-bottom:5px; }
+    .drawer-head h1 { font-family:Georgia,serif; font-size:23px; font-weight:500; color:#fff1d2; }
+    .drawer-head p { margin-top:5px; font-size:11px; line-height:1.5; color:#c8c0ad; }
+    #catalog-search { width:100%; margin-top:12px; border:1px solid rgba(225,190,119,.25); outline:none; border-radius:11px; padding:10px 12px; background:rgba(1,8,18,.5); color:#fff2d8; font-size:13px; }
+    #catalog-search::placeholder { color:#a99b82; }
+    #section-select { width:100%; margin-top:8px; border:1px solid rgba(225,190,119,.25); outline:none; border-radius:11px; padding:10px 12px; background:#142438; color:#fff0d0; font-size:13px; }
+    #section-caption { display:flex; justify-content:space-between; gap:8px; padding:11px 18px 4px; color:#c9a66a; font-size:10px; letter-spacing:.08em; }
+    #book-list { padding:5px 10px 14px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(216,173,99,.5) transparent; }
+    .book-row { width:100%; display:flex; align-items:center; gap:10px; padding:10px 10px; margin:3px 0; border:1px solid transparent; border-radius:12px; background:rgba(255,255,255,.025); color:#f3e5c8; text-align:right; cursor:pointer; transition:all .2s; }
+    .book-row:hover { border-color:rgba(221,179,103,.35); background:rgba(180,133,63,.12); transform:translateX(-2px); }
+    .book-row .book-index { flex:0 0 24px; height:30px; display:grid; place-items:center; border-radius:6px; color:#e7c47f; background:rgba(197,150,75,.15); font-size:10px; }
+    .book-row .book-label { flex:1; min-width:0; font-size:13px; line-height:1.35; }
+    .book-row small { display:block; margin-top:2px; color:#a9a18f; font-size:10px; }
+    .book-row .row-mark { color:#d9b36e; font-size:18px; }
+    .book-row.archive .book-index { color:#8fd7d9; background:rgba(35,165,176,.12); }
+    .drawer-foot { margin-top:auto; padding:10px 16px 13px; border-top:1px solid rgba(225,190,119,.15); color:#a99f8b; font-size:10px; line-height:1.5; }
+    #scene-hint { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); padding:9px 14px; border:1px solid rgba(225,190,119,.2); border-radius:99px; background:rgba(8,16,29,.55); color:#dfc99e; font-size:11px; backdrop-filter:blur(12px); white-space:nowrap; pointer-events:none; }
+    #reader-overlay { position:fixed; inset:0; z-index:20; display:none; align-items:stretch; justify-content:flex-start; padding:82px 16px 16px; background:rgba(2,7,14,.12); backdrop-filter:none; direction:rtl; }
+    #reader-overlay.open { display:flex; }
+    #reader-shell { width:min(620px,46vw); height:100%; display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(227,191,121,.52); border-radius:24px; background:linear-gradient(145deg,#152338,#080f1b); box-shadow:0 30px 110px rgba(0,0,0,.58),0 0 50px rgba(200,151,75,.12); }
+    #reader-head { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; padding:18px 22px; border-bottom:1px solid rgba(227,191,121,.2); }
+    #reader-meta-kicker { font-size:10px; color:#d4ad69; letter-spacing:.18em; }
+    #reader-title { margin-top:5px; color:#fff0d0; font-size:23px; font-weight:500; }
+    #reader-subtitle { margin-top:4px; color:#c2b69e; font-size:12px; }
+    #reader-close { border:1px solid rgba(227,191,121,.35); border-radius:50%; width:38px;height:38px; background:rgba(255,255,255,.04); color:#f6e6c5; font-size:19px; cursor:pointer; }
+    #reader-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 22px; border-bottom:1px solid rgba(227,191,121,.14); }
+    #reader-toolbar select, #reader-toolbar button { border:1px solid rgba(227,191,121,.28); border-radius:10px; padding:8px 10px; color:#f4e5c6; background:#16283d; font-size:12px; }
+    #reader-toolbar button { cursor:pointer; }
+    #reader-body { flex:1; min-height:0; overflow:auto; padding:20px; background:radial-gradient(ellipse at 50% 30%,rgba(168,126,63,.10),transparent 62%); }
+    #reader-pages { max-width:820px; min-height:100%; margin:auto; display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:stretch; }
+    .reader-page { min-height:280px; padding:28px 26px; border:1px solid rgba(155,118,69,.35); border-radius:4px 14px 14px 4px; color:#332719; background:linear-gradient(145deg,#f1e5c9,#e4d2aa); box-shadow:0 10px 30px rgba(0,0,0,.16),inset 0 0 35px rgba(133,90,39,.07); font-family:"Times New Roman",serif; line-height:1.9; font-size:18px; text-align:justify; }
+    .reader-page:first-child { border-radius:14px 4px 4px 14px; }
+    .reader-page p { margin:0 0 10px; white-space:normal; }
+    .reader-page .verse { color:#6e512b; font-size:12px; padding-left:5px; }
+    #reader-status { max-width:820px; margin:0 auto 12px; color:#d8c69f; font-size:11px; line-height:1.6; }
+    #reader-status a { color:#eccb87; }
+    .catalog-note { padding:20px; border:1px solid rgba(170,129,65,.22); border-radius:14px; color:#ddd0b4; background:rgba(0,0,0,.15); line-height:1.8; }
+    @media (max-width:700px) {
+      #library-topbar { left:8px; right:8px; top:max(8px,env(safe-area-inset-top)); align-items:flex-start; }
+      .brand-mark { padding:8px 10px; }
+      .brand-mark strong { font-size:10px; }
+      .brand-mark span { font-size:9px; }
+      #zone-nav { flex-direction:column; align-items:stretch; gap:5px; }
+      .zone-btn { padding:8px 10px; font-size:10px; white-space:nowrap; }
+      #library-drawer { top:auto; right:8px; left:8px; bottom:max(8px,env(safe-area-inset-bottom)); width:auto; height:min(38dvh,330px); border-radius:18px; }
+      .drawer-head { padding:11px 13px 8px; }
+      .drawer-head h1 { font-size:18px; }
+      .drawer-head p { display:none; }
+      #catalog-search { margin-top:8px; padding:8px 10px; }
+      #section-select { margin-top:6px; padding:8px 10px; }
+      #section-caption { padding:7px 13px 2px; }
+      #book-list { padding:3px 7px 9px; }
+      .book-row { padding:7px 8px; }
+      .book-row .book-index { height:26px; }
+      .drawer-foot { padding:6px 12px 8px; }
+      #scene-hint { bottom:calc(min(38dvh,330px) + 17px); font-size:10px; }
+      #reader-overlay { align-items:flex-end; justify-content:center; padding:8px; background:rgba(2,7,14,.08); }
+      #reader-shell { width:100%; height:min(46dvh,430px); border-radius:17px; }
+      #reader-head { padding:13px 14px; }
+      #reader-title { font-size:19px; }
+      #reader-toolbar { padding:9px 12px; }
+      #reader-body { padding:10px; }
+      #reader-pages { grid-template-columns:1fr; }
+      .reader-page { min-height:190px; padding:20px 18px; font-size:17px; }
+      .reader-page:first-child { display:none; }
+    }
+
+
+    #resonance-panel { position:absolute; left:16px; bottom:18px; width:min(310px,calc(100vw - 32px)); display:none; flex-direction:column; gap:12px; padding:16px; border:1px solid rgba(81,203,218,.34); border-radius:18px; color:#eaf9f8; background:linear-gradient(150deg,rgba(5,21,34,.84),rgba(9,18,30,.78)); backdrop-filter:blur(16px); box-shadow:0 14px 44px rgba(0,0,0,.25); pointer-events:auto; }
+    #resonance-panel .res-kicker { color:#68d7df; font-size:10px; letter-spacing:.16em; }
+    #resonance-panel strong { font-size:15px; font-weight:500; }
+    #resonance-panel .res-readout { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#d1e8e6; font-size:12px; }
+    #frequency-slider { width:100%; accent-color:#5bd1dc; }
+    #light-colors { display:flex; gap:8px; }
+    .light-swatch { width:31px;height:31px;border-radius:50%;border:1px solid rgba(255,255,255,.55);box-shadow:0 0 14px currentColor;cursor:pointer; }
+    @media (max-width:700px) { #resonance-panel { left:8px;bottom:8px;width: min(260px,calc(100vw - 16px));padding:12px;gap:8px; } }
+
+  </style>
+</head>
+<body>
+  <div id="scene-root"></div>
+
+  <div id="library-ui">
+    <div id="library-topbar">
+      <div class="brand-mark"><strong>MERKAVAH</strong><span>THE GREAT LIBRARY</span></div>
+      <nav id="zone-nav" aria-label="ניווט בהיכל">
+        <button class="zone-btn active" data-zone="library">הספרייה הגדולה</button>
+        <button class="zone-btn" id="catalog-toggle">מדפי הספרים</button>
+        <button class="zone-btn" data-zone="resonance">אור ותהודה</button>
+        <button class="zone-btn" data-zone="eden">גן עדן</button>
+      </nav>
+    </div>
+    <aside id="library-drawer">
+      <div class="drawer-head">
+        <div class="drawer-kicker">MERKAVAH STUDIO · ARCHIVE</div>
+        <h1>הספרייה הגדולה</h1>
+        <p>עשרים אגפים של מקרא, תפילה, תורה שבעל פה, קבלה, חזיונות וכתבי יד. בחרו כרך במדף או מתוך הקטלוג.</p>
+        <input id="catalog-search" type="search" placeholder="חיפוש ספר, מחבר או מקור…" autocomplete="off" />
+        <select id="section-select" aria-label="בחירת אגף"></select>
+      </div>
+      <div id="section-caption"><span id="section-count">20 אגפים</span><span>בחרו כרך לפתיחה</span></div>
+      <div id="book-list" aria-live="polite"></div>
+      <div class="drawer-foot">הכרכים מסודרים לפי אגף קבוע ומזהה ייחודי. פרקי המקרא נטענים ממקור דיגיטלי; בחיבורים אחרים מוצגים פרטי קטלוג בלבד עד חיבור מהדורה מאומתת.</div>
+    </aside>
+    <div id="scene-hint">געו בספר שעל המדף כדי להעלות אותו אל מרכז ההיכל</div>
+  </div>
+
+  <section id="resonance-panel" aria-label="בקרת אור ותהודה">
+    <div class="res-kicker">HALL OF LIGHT & RESONANCE</div>
+    <strong>אור ותהודה</strong>
+    <div class="res-readout"><span>תדר החדר · דפוסי הגלים</span><b id="frequency-value">432 Hz</b></div>
+    <input id="frequency-slider" type="range" min="108" max="963" step="1" value="432" />
+    <div class="res-readout"><span>גוון האור</span><span>בחרו גוון</span></div>
+    <div id="light-colors">
+      <button class="light-swatch" type="button" aria-label="תכלת" data-light-color="0x22d3ee" style="background:#22d3ee;color:#22d3ee"></button>
+      <button class="light-swatch" type="button" aria-label="זהב" data-light-color="0xf5b942" style="background:#f5b942;color:#f5b942"></button>
+      <button class="light-swatch" type="button" aria-label="אש" data-light-color="0xff7a22" style="background:#ff7a22;color:#ff7a22"></button>
+      <button class="light-swatch" type="button" aria-label="סגול" data-light-color="0x9b7bff" style="background:#9b7bff;color:#9b7bff"></button>
+    </div>
+    <div class="drawer-foot" style="margin:0;padding:7px 0 0;border-top:1px solid rgba(81,203,218,.2)">הבקרה משנה את צבע המרכבה, המים ותנועת הגלים במודל.</div>
+  </section>
+
+  <div id="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <div id="reader-shell">
+      <div id="reader-head">
+        <div>
+          <div id="reader-meta-kicker">THE GREAT LIBRARY</div>
+          <h2 id="reader-title">ספר נבחר</h2>
+          <div id="reader-subtitle"></div>
+        </div>
+        <button id="reader-close" aria-label="סגירת הספר">×</button>
+      </div>
+      <div id="reader-toolbar">
+        <label id="subbook-wrap" hidden>ספר משנה <select id="subbook-select"></select></label>
+        <label id="chapter-wrap" hidden>פרק <select id="chapter-select"></select></label>
+        <button id="chapter-prev" hidden>הקודם</button>
+        <button id="chapter-next" hidden>הבא</button>
+      </div>
+      <div id="reader-body">
+        <div id="reader-status"></div>
+        <div id="reader-pages">
+          <article class="reader-page" id="reader-page-left"></article>
+          <article class="reader-page" id="reader-page-right"></article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    // =========================================================================
+    // MERKAVAH STUDIO — GREAT LIBRARY & CELESTIAL SANCTUARY
+    // Interactive Great Library, physical labeled books, reader, and three connected chambers.
+    // Smooth OrbitControls (drag to rotate, scroll/pinch to zoom, pan).
+    // =========================================================================
+    window.onload = function () {
+      const root = document.getElementById('scene-root');
+
+      // Scene & atmospheric dusk-azure fog (never white)
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1b3b66);
+      scene.fog = new THREE.FogExp2(0x2c4f7a, 0.0052);
+
+      // Celestial dusk-azure gradient sky dome (0x1b3b66 -> 0x5c8ec4)
+      const skyGeo = new THREE.SphereGeometry(220, 40, 28);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x1b3b66) },
+          horizonColor: { value: new THREE.Color(0x5c8ec4) },
+          bottomColor: { value: new THREE.Color(0x142847) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 horizonColor;
+          uniform vec3 bottomColor;
+          varying vec3 vWorldPos;
+          void main() {
+            float h = normalize(vWorldPos).y;
+            vec3 col = h >= 0.0
+              ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.65))
+              : mix(horizonColor, bottomColor, pow(clamp(-h, 0.0, 1.0), 0.7));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      // Perspective camera framed inside the rotunda with dramatic depth
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 380);
+      camera.position.set(0, 7.2, 16.5);
+
+      // WebGLRenderer with ACESFilmicToneMapping & calibrated exposure (0.86)
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.86;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      root.appendChild(renderer.domElement);
+
+      // Smooth OrbitControls
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enablePan = true;
+      controls.screenSpacePanning = true;
+      controls.maxPolarAngle = Math.PI * 0.492;
+      controls.minDistance = 3.0;
+      controls.maxDistance = 140;
+      controls.target.set(0, 3.6, -2);
+
+      // =========================================================================
+      // CALIBRATED LIGHTING RIG (NO WHITE BLOWOUT)
+      // =========================================================================
+      const hemiLight = new THREE.HemisphereLight(0x8bb8e8, 0x4a3520, 0.58);
+      hemiLight.position.set(0, 60, 0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffe4b5, 0.88);
+      sunLight.position.set(30, 56, 26);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 180;
+      const sBound = 78;
+      sunLight.shadow.camera.left = -sBound;
+      sunLight.shadow.camera.right = sBound;
+      sunLight.shadow.camera.top = sBound;
+      sunLight.shadow.camera.bottom = -sBound;
+      sunLight.shadow.bias = -0.0004;
+      scene.add(sunLight);
+
+      // Subtle cool rim fill
+      const fillLight = new THREE.DirectionalLight(0x5c8ec4, 0.34);
+      fillLight.position.set(-38, 24, -30);
+      scene.add(fillLight);
+
+      // Localized warm & cyan accents
+      const libCoreLight = new THREE.PointLight(0xffd58a, 1.15, 32);
+      libCoreLight.position.set(0, 5.2, 0);
+      scene.add(libCoreLight);
+
+      const resonancePointLight = new THREE.PointLight(0x22d3ee, 2.2, 42);
+      resonancePointLight.position.set(44, 6.8, 0);
+      scene.add(resonancePointLight);
+
+      const edenPointLight = new THREE.PointLight(0xffc966, 1.5, 48);
+      edenPointLight.position.set(0, 12, -48);
+      scene.add(edenPointLight);
+
+      // =========================================================================
+      // PROCEDURAL SLATE / OBSIDIAN MARBLE TEXTURE
+      // =========================================================================
+      function createSlateMarbleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 28; i++) {
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(212, 162, 76, 0.14)' : 'rgba(148, 175, 204, 0.12)';
+          ctx.lineWidth = 0.7 + Math.random() * 2.0;
+          ctx.beginPath();
+          let x = Math.random() * 512;
+          let y = Math.random() * 512;
+          ctx.moveTo(x, y);
+          for (let s = 0; s < 6; s++) {
+            x += (Math.random() - 0.5) * 140;
+            y += (Math.random() - 0.5) * 140;
+            ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 4);
+        return tex;
+      }
+
+      const slateTex = createSlateMarbleTexture();
+
+      // Shared PBR Materials
+      const slateMarbleMat = new THREE.MeshStandardMaterial({
+        map: slateTex, color: 0x1e293b, roughness: 0.25, metalness: 0.35
+      });
+      const darkBasaltMat = new THREE.MeshStandardMaterial({
+        color: 0x182130, roughness: 0.32, metalness: 0.38
+      });
+      const walnutWoodMat = new THREE.MeshStandardMaterial({
+        color: 0x3b2416, roughness: 0.55, metalness: 0.08
+      });
+      const copperMat = new THREE.MeshStandardMaterial({
+        color: 0xb86b43, roughness: 0.30, metalness: 0.78
+      });
+      const brassGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xd4a24c, roughness: 0.22, metalness: 0.88
+      });
+      const bronzeMat = new THREE.MeshStandardMaterial({
+        color: 0x4b3a2b, roughness: 0.36, metalness: 0.65
+      });
+      const sapphireGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x22a6d3, transparent: true, opacity: 0.22,
+        roughness: 0.08, metalness: 0.12, side: THREE.DoubleSide
+      });
+
+      // Horizon atmospheric sea beneath bridges
+      const horizonFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(240, 72),
+        new THREE.MeshStandardMaterial({ color: 0x1c3759, roughness: 0.82, metalness: 0.12 })
+      );
+      horizonFloor.rotation.x = -Math.PI / 2;
+      horizonFloor.position.y = -4.2;
+      scene.add(horizonFloor);
+
+
+      // =========================================================================
+      // THE GREAT LIBRARY — canonical 20-wing catalog (one ID / one shelf)
+      // Tanakh is represented by the 24-book Jewish canon. Linked study paths
+      // point to canonical entries instead of creating duplicate volumes.
+      // =========================================================================
+      const LIBRARY_SECTIONS = [
+        { id:'tanakh', title:'התנ״ך', subtitle:'כ״ד ספרי המקרא', items:[
+          {id:'tan-bereshit',title:'בראשית',author:'מסורת המקרא',period:'מקרא',ref:'Genesis',chapters:50,description:'הספר הראשון בתורה; בריאה, אבות ואימהות וראשית משפחת ישראל.'},
+          {id:'tan-shemot',title:'שמות',author:'מסורת המקרא',period:'מקרא',ref:'Exodus',chapters:40,description:'יציאת מצרים, הברית, המשכן ומעמד סיני.'},
+          {id:'tan-vayikra',title:'ויקרא',author:'מסורת המקרא',period:'מקרא',ref:'Leviticus',chapters:27,description:'קדושה, קורבנות, מועדים וחיי הציבור.'},
+          {id:'tan-bamidbar',title:'במדבר',author:'מסורת המקרא',period:'מקרא',ref:'Numbers',chapters:36,description:'מסעות המדבר, המפקדים והכנת העם לכניסה לארץ.'},
+          {id:'tan-devarim',title:'דברים',author:'מסורת המקרא',period:'מקרא',ref:'Deuteronomy',chapters:34,description:'נאומי משה, חזרה על המצוות וברית ערבות מואב.'},
+          {id:'tan-yehoshua',title:'יהושע',author:'מסורת המקרא',period:'נביאים ראשונים',ref:'Joshua',chapters:24},
+          {id:'tan-shoftim',title:'שופטים',author:'מסורת המקרא',period:'נביאים ראשונים',ref:'Judges',chapters:21},
+          {id:'tan-shmuel',title:'שמואל',author:'מסורת המקרא',period:'נביאים ראשונים',subtexts:[{title:'שמואל א׳',ref:'I Samuel',chapters:31},{title:'שמואל ב׳',ref:'II Samuel',chapters:24}]},
+          {id:'tan-melakhim',title:'מלכים',author:'מסורת המקרא',period:'נביאים ראשונים',subtexts:[{title:'מלכים א׳',ref:'I Kings',chapters:22},{title:'מלכים ב׳',ref:'II Kings',chapters:25}]},
+          {id:'tan-yeshayahu',title:'ישעיהו',author:'מסורת המקרא',period:'נביאים אחרונים',ref:'Isaiah',chapters:66},
+          {id:'tan-yirmiyahu',title:'ירמיהו',author:'מסורת המקרא',period:'נביאים אחרונים',ref:'Jeremiah',chapters:52},
+          {id:'tan-yehezkel',title:'יחזקאל',author:'מסורת המקרא',period:'נביאים אחרונים',ref:'Ezekiel',chapters:48},
+          {id:'tan-treiasar',title:'תרי עשר',author:'שנים עשר הנביאים',period:'נביאים אחרונים',subtexts:[
+            {title:'הושע',ref:'Hosea',chapters:14},{title:'יואל',ref:'Joel',chapters:4},{title:'עמוס',ref:'Amos',chapters:9},{title:'עובדיה',ref:'Obadiah',chapters:1},{title:'יונה',ref:'Jonah',chapters:4},{title:'מיכה',ref:'Micah',chapters:7},{title:'נחום',ref:'Nahum',chapters:3},{title:'חבקוק',ref:'Habakkuk',chapters:3},{title:'צפניה',ref:'Zephaniah',chapters:3},{title:'חגי',ref:'Haggai',chapters:2},{title:'זכריה',ref:'Zechariah',chapters:14},{title:'מלאכי',ref:'Malachi',chapters:3}]},
+          {id:'tan-tehillim',title:'תהילים',author:'דוד ומחברים נוספים במסורת המזמורים',period:'כתובים',ref:'Psalms',chapters:150,description:'ספר המזמורים ובו 150 מזמורים, המחולקים במסורת לחמישה ספרים.'},
+          {id:'tan-mishlei',title:'משלי',author:'מסורת שלמה',period:'כתובים',ref:'Proverbs',chapters:31},
+          {id:'tan-iyov',title:'איוב',author:'מחבר לא ידוע',period:'כתובים',ref:'Job',chapters:42},
+          {id:'tan-shir',title:'שיר השירים',author:'מסורת שלמה',period:'כתובים',ref:'Song of Songs',chapters:8},
+          {id:'tan-rut',title:'רות',author:'מחבר לא ידוע',period:'כתובים',ref:'Ruth',chapters:4},
+          {id:'tan-eikha',title:'איכה',author:'מסורת ירמיהו',period:'כתובים',ref:'Lamentations',chapters:5},
+          {id:'tan-kohelet',title:'קהלת',author:'מסורת שלמה',period:'כתובים',ref:'Ecclesiastes',chapters:12},
+          {id:'tan-esther',title:'אסתר',author:'מחבר לא ידוע',period:'כתובים',ref:'Esther',chapters:10},
+          {id:'tan-daniel',title:'דניאל',author:'מסורת המקרא',period:'כתובים',ref:'Daniel',chapters:12},
+          {id:'tan-ezra',title:'עזרא ונחמיה',author:'מסורת המקרא',period:'כתובים',subtexts:[{title:'עזרא',ref:'Ezra',chapters:10},{title:'נחמיה',ref:'Nehemiah',chapters:13}]},
+          {id:'tan-divrei',title:'דברי הימים',author:'מחבר לא ידוע',period:'כתובים',subtexts:[{title:'דברי הימים א׳',ref:'I Chronicles',chapters:29},{title:'דברי הימים ב׳',ref:'II Chronicles',chapters:36}]}
+        ], features:['חמשת ספרי תהילים','חלוקה לפי ימי השבוע','חלוקה לפי ימי החודש','מזמורים לפי נושאים ומועדים','מזמורי הלל, הודיה ותחינה','מזמורי מלכות ועלייה למקדש'] },
+        { id:'prayer', title:'תהילים והתפילה', subtitle:'היכל המזמורים והתפילה', items:[
+          {id:'pray-siddur',title:'סידור התפילה',author:'נוסחי תפילה במסורות ישראל',period:'ליטורגיה יהודית',description:'תפילות הקבע וסדרי היום; נוסח המהדורה ייבחר לפי מסורת.'},
+          {id:'pray-rh',title:'מחזור ראש השנה',author:'מסורת התפילה',period:'ליטורגיה יהודית'},
+          {id:'pray-yk',title:'מחזור יום הכיפורים',author:'מסורת התפילה',period:'ליטורגיה יהודית'},
+          {id:'pray-regalim',title:'מחזור שלוש רגלים',author:'מסורת התפילה',period:'ליטורגיה יהודית'},
+          {id:'pray-tachanun',title:'סדר תחנון',author:'מסורת התפילה',period:'ליטורגיה יהודית'},
+          {id:'pray-ana',title:'סדר אנא בכוח',author:'מסורת פיוט ותפילה',period:'ליטורגיה ומסורת הסוד'},
+          {id:'pray-shir-yom',title:'שיר של יום',author:'מסורת התפילה',period:'ליטורגיה יהודית'},
+          {id:'pray-pirkei-shira',title:'פרקי שירה',author:'מסורת מדרשית',period:'ספרות תפילה ושבח'},
+          {id:'pray-bakashot',title:'ספר הבקשות והפיוטים',author:'פייטנים ומסורות קהילתיות',period:'פיוט ותפילה'}
+        ], linked:['tan-tehillim'], features:['150 מזמורי תהילים — פתיחה לכרך המקראי','מזמורי שבת וחג','מזמורי הלל והודיה','מזמורי תחינה ובקשה','מזמורי עלייה לרגל'] },
+        { id:'oral', title:'תורה שבעל פה', subtitle:'משנה, תלמוד, תוספתא ומדרש', items:[
+          {id:'oral-mishnah-zer',title:'משנה — זרעים',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['ברכות','פאה','דמאי','כלאים','שביעית','תרומות','מעשרות','מעשר שני','חלה','ערלה','ביכורים']},
+          {id:'oral-mishnah-moed',title:'משנה — מועד',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['שבת','עירובין','פסחים','שקלים','יומא','סוכה','ביצה','ראש השנה','תענית','מגילה','מועד קטן','חגיגה']},
+          {id:'oral-mishnah-nashim',title:'משנה — נשים',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['יבמות','כתובות','נדרים','נזיר','סוטה','גיטין','קידושין']},
+          {id:'oral-mishnah-nez',title:'משנה — נזיקין',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['בבא קמא','בבא מציעא','בבא בתרא','סנהדרין','מכות','שבועות','עדויות','עבודה זרה','אבות','הוריות']},
+          {id:'oral-mishnah-kod',title:'משנה — קדשים',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['זבחים','מנחות','חולין','בכורות','ערכין','תמורה','כריתות','מעילה','תמיד','מידות','קינים']},
+          {id:'oral-mishnah-tah',title:'משנה — טהרות',author:'רבי יהודה הנשיא ובית מדרשו',period:'תנאים',contents:['כלים','אהלות','נגעים','פרה','טהרות','מקוואות','נידה','מכשירין','זבים','טבול יום','ידיים','עוקצין']},
+          {id:'oral-bavli',title:'תלמוד בבלי',author:'אמוראי בבל',period:'אמוראים',contents:['ברכות','שבת','עירובין','פסחים','יומא','סוכה','ביצה','ראש השנה','תענית','מגילה','מועד קטן','חגיגה','יבמות','כתובות','נדרים','נזיר','סוטה','גיטין','קידושין','בבא קמא','בבא מציעא','בבא בתרא','סנהדרין','מכות','שבועות','עבודה זרה','הוריות','זבחים','מנחות','חולין','בכורות','ערכין','תמורה','כריתות','מעילה','תמיד','נדה']},
+          {id:'oral-yerushalmi',title:'תלמוד ירושלמי',author:'אמוראי ארץ ישראל',period:'אמוראים',contents:['ברכות','פאה','דמאי','כלאים','שביעית','תרומות','מעשרות','מעשר שני','חלה','ערלה','ביכורים','שבת','עירובין','פסחים','שקלים','יומא','סוכה','ביצה','ראש השנה','תענית','מגילה','מועד קטן','חגיגה','יבמות','כתובות','נדרים','נזיר','סוטה','גיטין','קידושין','בבא קמא','בבא מציעא','בבא בתרא','סנהדרין','מכות','שבועות','עבודה זרה','הוריות','נידה']},
+          {id:'oral-tosefta',title:'תוספתא',author:'תנאים',period:'תנאים'},
+          {id:'oral-ketannot',title:'מסכתות קטנות',author:'מסורות תנאיות מאוחרות',period:'ספרות חז״ל'},
+          {id:'oral-mekhilta-rabbi-yishmael',title:'מכילתא דרבי ישמעאל',author:'בית מדרש תנאי',period:'מדרש הלכה'},
+          {id:'oral-mekhilta-rashbi',title:'מכילתא דרשב״י',author:'מסורת תנאית',period:'מדרש הלכה'},
+          {id:'oral-sifra',title:'ספרא',author:'בית מדרש תנאי',period:'מדרש הלכה'},
+          {id:'oral-sifrei-bamidbar',title:'ספרי במדבר',author:'בית מדרש תנאי',period:'מדרש הלכה'},
+          {id:'oral-sifrei-devarim',title:'ספרי דברים',author:'בית מדרש תנאי',period:'מדרש הלכה'},
+          {id:'oral-rabbah',title:'מדרש רבה',author:'מסורות מדרשיות מתקופות שונות',period:'מדרש אגדה'},
+          {id:'oral-tanhuma',title:'מדרש תנחומא',author:'מסורת מדרשית',period:'מדרש אגדה'},
+          {id:'oral-pesikta-k',title:'פסיקתא דרב כהנא',author:'מחבר/עורך לא ידוע',period:'מדרש אגדה'},
+          {id:'oral-pesikta-r',title:'פסיקתא רבתי',author:'מחבר/עורך לא ידוע',period:'מדרש אגדה'},
+          {id:'oral-tehillim',title:'מדרש תהילים',author:'מחבר/עורך לא ידוע',period:'מדרש אגדה'},
+          {id:'oral-mishlei',title:'מדרש משלי',author:'מחבר/עורך לא ידוע',period:'מדרש אגדה'},
+          {id:'oral-pre',title:'פרקי דרבי אליעזר',author:'מיוחס לרבי אליעזר בן הורקנוס',period:'מדרש אגדה'},
+          {id:'oral-avot',title:'אבות דרבי נתן',author:'מסורת תנאית',period:'מדרש ואבות'},
+          {id:'oral-tanna-debei',title:'תנא דבי אליהו',author:'מחבר/עורך לא ידוע',period:'מדרש ואגדה'},
+          {id:'oral-yalkut',title:'ילקוט שמעוני',author:'רבי שמעון הדרשן — מסורת הייחוס',period:'ילקוט מדרשים'}
+        ]},
+        { id:'commentary', title:'פרשני המקרא', subtitle:'מפרשי תורה, נביאים וכתובים', items:[
+          {id:'com-rashi',title:'פירוש רש״י לתורה',author:'רבי שלמה יצחקי',period:'ימי הביניים'},
+          {id:'com-ramban',title:'פירוש הרמב״ן לתורה',author:'רבי משה בן נחמן',period:'ימי הביניים'},
+          {id:'com-ibnezra',title:'פירוש אבן עזרא לתורה',author:'רבי אברהם אבן עזרא',period:'ימי הביניים'},
+          {id:'com-rabbenu-bahya',title:'רבנו בחיי על התורה',author:'רבנו בחיי בן אשר',period:'ימי הביניים'},
+          {id:'com-kli-yakar',title:'כלי יקר',author:'רבי שלמה אפרים מלונטשיץ',period:'ראשית העת החדשה'},
+          {id:'com-or-hachaim',title:'אור החיים',author:'רבי חיים בן עטר',period:'המאה ה־18'},
+          {id:'com-sforno',title:'ספורנו',author:'רבי עובדיה ספורנו',period:'ראשית העת החדשה'},
+          {id:'com-baal-haturim',title:'בעל הטורים',author:'רבי יעקב בן הרא״ש',period:'ימי הביניים'},
+          {id:'com-haamek-davar',title:'העמק דבר',author:'הנצי״ב מוולוז׳ין',period:'המאה ה־19'},
+          {id:'com-meshech',title:'משך חכמה',author:'רבי מאיר שמחה הכהן מדווינסק',period:'המאה ה־19–20'},
+          {id:'com-daat-zekenim',title:'דעת זקנים מבעלי התוספות',author:'בעלי התוספות',period:'ימי הביניים'},
+          {id:'com-hizkuni',title:'חזקוני',author:'רבי חזקיה בן מנוח',period:'ימי הביניים'},
+          {id:'com-rashbam',title:'פירוש הרשב״ם',author:'רבי שמואל בן מאיר',period:'ימי הביניים'},
+          {id:'com-radak',title:'רד״ק לנביאים',author:'רבי דוד קמחי',period:'ימי הביניים'},
+          {id:'com-metzudot',title:'מצודת דוד ומצודת ציון',author:'רבי דוד אלטשולר ובנו רבי יחיאל הילל',period:'העת החדשה המוקדמת'},
+          {id:'com-malbim',title:'מלבי״ם',author:'רבי מאיר ליבוש בן יחיאל מיכל',period:'המאה ה־19'},
+          {id:'com-abarbanel',title:'פירושי אברבנאל',author:'רבי יצחק אברבנאל',period:'ימי הביניים המאוחרים'},
+          {id:'com-radak-tehillim',title:'רד״ק על תהילים',author:'רבי דוד קמחי',period:'ימי הביניים'},
+          {id:'com-ibnezra-tehillim',title:'אבן עזרא על תהילים',author:'רבי אברהם אבן עזרא',period:'ימי הביניים'}
+        ]},
+        { id:'zohar', title:'ספר הזוהר', subtitle:'קורפוס הזוהר ויחידותיו', items:[
+          {id:'zohar-main',title:'ספר הזוהר',author:'מסורת הזוהר; מיוחס לרבי שמעון בר יוחאי',period:'ימי הביניים',description:'החיבור המרכזי של ספרות הזוהר. יחידות פנימיות מוצגות בקישורים ואינן נרשמות כעותקים של ספר האב.'},
+          {id:'zohar-hadash',title:'זוהר חדש',author:'קורפוס הזוהר',period:'ימי הביניים'},
+          {id:'zohar-tikkunim',title:'תיקוני הזוהר',author:'קורפוס הזוהר',period:'ימי הביניים'},
+          {id:'zohar-sifra',title:'ספרא דצניעותא',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-idra-rabba',title:'אדרא רבא',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-idra-zuta',title:'אדרא זוטא',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-raaya',title:'רעיא מהימנא',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-midrash',title:'מדרש הנעלם',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-saba',title:'סבא דמשפטים',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-sitrei',title:'סתרי תורה',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-yanuka',title:'ינוקא',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'},
+          {id:'zohar-pikkudin',title:'פקודין',author:'יחידה בקורפוס הזוהר',period:'יחידה פנימית',kind:'part',parentId:'zohar-main'}
+        ]},
+        { id:'early-kabbalah', title:'קבלה קדומה', subtitle:'ספרי היסוד של הקבלה', items:[
+          {id:'kab-yetzirah',title:'ספר יצירה',author:'מחבר לא ידוע; ייחוס מסורתי לאברהם',period:'עת העתיקה / ראשית ימי הביניים'},
+          {id:'kab-bahir',title:'ספר הבהיר',author:'מחבר/עורך לא ידוע',period:'ימי הביניים המוקדמים'},
+          {id:'kab-temunah',title:'ספר התמונה',author:'מחבר לא ידוע',period:'ימי הביניים'},
+          {id:'kab-peliya',title:'ספר הפליאה',author:'מחבר לא ידוע',period:'ימי הביניים המאוחרים'},
+          {id:'kab-kanah',title:'ספר הקנה',author:'מחבר לא ידוע; הייחוס אינו ודאי',period:'ימי הביניים המאוחרים',note:'ייחוס ותיארוך דורשים הבחנה מחקרית.'},
+          {id:'kab-berit',title:'ספר ברית מנוחה',author:'מחבר לא ידוע',period:'ימי הביניים'},
+          {id:'kab-maarechet',title:'מערכת האלוהות',author:'מחבר לא ידוע',period:'ימי הביניים'},
+          {id:'kab-iyyun',title:'ספר העיון',author:'מחבר/עורך לא ידוע',period:'ימי הביניים'}
+        ]},
+        { id:'hekhalot', title:'היכלות ומרכבה', subtitle:'ספרות ההיכלות, השרפים וסודות המרכבה', items:[
+          {id:'hek-rabbati',title:'היכלות רבתי',author:'מחבר לא ידוע',period:'ספרות ההיכלות הקדומה'},
+          {id:'hek-zutrati',title:'היכלות זוטרתי',author:'מחבר לא ידוע',period:'ספרות ההיכלות הקדומה'},
+          {id:'hek-maaseh',title:'מעשה מרכבה',author:'מסורת ספרות ההיכלות',period:'עת העתיקה המאוחרת'},
+          {id:'hek-3enoch',title:'חנוך השלישי — ספר ההיכלות',author:'מחבר לא ידוע; מיוחס לחנוך',period:'עת העתיקה המאוחרת'},
+          {id:'hek-shiur',title:'שיעור קומה',author:'מחבר לא ידוע',period:'ספרות מיסטית קדומה'},
+          {id:'hek-sar',title:'שר התורה',author:'מסורת ספרות ההיכלות',period:'ספרות ההיכלות'},
+          {id:'hek-masechet',title:'מסכת היכלות',author:'מחבר לא ידוע',period:'ספרות ההיכלות'}
+        ], features:['מסורות שבעת ההיכלות — מסלול לימוד, לא כותר עצמאי','מסורות ירידת רבי ישמעאל למרכבה — יחידה בתוך הספרות'] },
+        { id:'magic', title:'מאגיה יהודית', subtitle:'ספרי השבעות, שמות וטקסטים מאגיים', items:[
+          {id:'mag-razim',title:'ספר הרזים',author:'מחבר לא ידוע',period:'עת העתיקה המאוחרת'},
+          {id:'mag-harba',title:'חרבא דמשה',author:'מחבר/עורך לא ידוע',period:'ספרות מאגית יהודית'},
+          {id:'mag-raziel',title:'ספר רזיאל המלאך',author:'חיבור מורכב ורב־שכבתי; ייחוס מסורתי',period:'ימי הביניים ואילך',note:'אין לייחס את כל שכבות החיבור למחבר או לתקופה אחת.'},
+          {id:'mag-havdalah',title:'הבדלה דרבי עקיבא',author:'מיוחס לרבי עקיבא; ייחוס מסורתי',period:'ספרות מאגית יהודית'},
+          {id:'mag-malbush',title:'ספר המלבוש',author:'מחבר לא ידוע',period:'ספרות מאגית יהודית'},
+          {id:'mag-alpha',title:'אלפא ביתא דרבי עקיבא',author:'מסורת המיוחסת לרבי עקיבא',period:'ספרות אותיות ומאגיה'},
+          {id:'mag-hashbaot',title:'אוסף ספרי השבעות',author:'מסורות וכתבי יד מגוונים',period:'תקופות שונות',kind:'archive'},
+          {id:'mag-bowls',title:'קערות השבעה ארמיות',author:'יוצרים יהודיים ודוברי ארמית; פריטים ארכאולוגיים',period:'העת העתיקה המאוחרת',kind:'artifact'},
+          {id:'mag-amulets',title:'קמעות יהודיים מן הגניזה',author:'יוצרים שונים; פריטי גניזה',period:'ימי הביניים',kind:'artifact'}
+        ]},
+        { id:'spanish', title:'קבלת ספרד', subtitle:'גירונה, קסטיליה וצפת', items:[
+          {id:'span-shaar-orah',title:'שערי אורה',author:'רבי יוסף ג׳יקטיליה',period:'המאה ה־13'},
+          {id:'span-ginnat',title:'גינת אגוז',author:'רבי יוסף ג׳יקטיליה',period:'המאה ה־13'},
+          {id:'span-azriel',title:'פירושי רבי עזריאל מגירונה',author:'רבי עזריאל מגירונה',period:'המאה ה־13'},
+          {id:'span-ramban-sod',title:'פירושי הסוד של הרמב״ן',author:'רבי משה בן נחמן',period:'המאה ה־13'},
+          {id:'span-toledot',title:'תולעת יעקב',author:'רבי מאיר בן גבאי',period:'המאה ה־16'},
+          {id:'span-avodat',title:'עבודת הקודש',author:'רבי מאיר בן גבאי',period:'המאה ה־16'},
+          {id:'span-derekh',title:'דרך אמונה',author:'רבי מאיר בן גבאי',period:'העת החדשה המוקדמת'},
+          {id:'span-hesed',title:'חסד לאברהם',author:'רבי אברהם אזולאי',period:'המאה ה־17'}
+        ]},
+        { id:'theoretical', title:'הקבלה העיונית', subtitle:'מערכות הספירות, ההנהגה והייחודים', items:[
+          {id:'theo-pardes',title:'פרדס רימונים',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'},
+          {id:'theo-or-yakar',title:'אור יקר',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'},
+          {id:'theo-elimah',title:'אלימה רבתי',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'},
+          {id:'theo-tomer',title:'תומר דבורה',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'},
+          {id:'theo-or-neerav',title:'אור נערב',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'},
+          {id:'theo-gerushin',title:'ספר הגירושין',author:'רבי משה קורדובירו — הרמ״ק',period:'המאה ה־16'}
+        ]},
+        { id:'ari', title:'תורת האר״י', subtitle:'כתבי רבי חיים ויטאל ומסורות האר״י', items:[
+          {id:'ari-etz-chaim',title:'עץ חיים',author:'רבי חיים ויטאל; מסורת האר״י',period:'המאה ה־16'},
+          {id:'ari-mavo',title:'מבוא שערים',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-otzrot',title:'אוצרות חיים',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-adam',title:'אדם ישר',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-hakdamot',title:'שער ההקדמות',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-pesukim',title:'שער הפסוקים',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-mitzvot',title:'שער המצוות',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-kavvanot',title:'שער הכוונות',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-gilgulim',title:'שער הגלגולים',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-ruach',title:'שער רוח הקודש',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-yihudim',title:'שער היחודים',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-rashbi',title:'שער מאמרי רשב״י',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-chazal',title:'שער מאמרי רז״ל',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'ari-pri',title:'פרי עץ חיים',author:'מסורת כתבי האר״י',period:'המאה ה־17'},
+          {id:'ari-nof',title:'נוף עץ חיים',author:'מסורת כתבי האר״י',period:'מסורת מאוחרת'},
+          {id:'ari-shemonah',title:'שמונה שערים',author:'קובץ כתבי רבי חיים ויטאל',period:'אוסף כתבים',kind:'collection',note:'אוסף־אב של כתבים; אינו עותק נוסף של השערים הכלולים בו.'},
+          {id:'ari-megaleh',title:'מגלה עמוקות',author:'רבי נתן נטע שפירא',period:'המאה ה־17'}
+        ]},
+        { id:'prophetic', title:'קבלה נבואית', subtitle:'אברהם אבולעפיה ומסורות הנבואה', items:[
+          {id:'pro-hayyei-olam',title:'חיי העולם הבא',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-otzar-eden',title:'אוצר עדן גנוז',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-imrei',title:'אמרי שפר',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-or-hasekhel',title:'אור השכל',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-gan-naul',title:'גן נעול',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-sefer-haot',title:'ספר האות',author:'אברהם אבולעפיה',period:'המאה ה־13'},
+          {id:'pro-hesheq',title:'ספר החשק',author:'אברהם אבולעפיה — מסורת הייחוס',period:'המאה ה־13'},
+          {id:'pro-mafteach-hokhmot',title:'מפתח החכמות',author:'ייחוס לאבולעפיה דורש אימות',period:'ייחוס לא ודאי',note:'הכותר נכלל לבדיקת ביבליוגרפיה; אין להציגו כייחוס ודאי.'},
+          {id:'pro-mafteach-raayonot',title:'מפתח הרעיונות',author:'ייחוס לאבולעפיה דורש אימות',period:'ייחוס לא ודאי',note:'הכותר נכלל לבדיקת ביבליוגרפיה; אין להציגו כייחוס ודאי.'},
+          {id:'pro-hayyei-nefesh',title:'חיי הנפש',author:'ייחוס לאבולעפיה דורש אימות',period:'ייחוס לא ודאי',note:'הכותר נכלל לבדיקת ביבליוגרפיה; נדרשת בדיקת מהדורה וייחוס.'}
+        ]},
+        { id:'names', title:'שמות ואותיות', subtitle:'אוספי מסורות ומפתחות מקורות', items:[
+          {id:'names-22',title:'מסורות כ״ב האותיות',author:'מקורות מקראיים, חז״ל וקבלה',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-72',title:'מסורות ע״ב השמות',author:'מקורות ומסורות קבליות מגוונות',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-angels',title:'מסורות שמות מלאכים',author:'מקורות עתיקים וכתבי יד',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-holy',title:'מסורות שמות הקודש',author:'מקורות יהודיים מתקופות שונות',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-combinations',title:'צירופי אותיות',author:'ספרות יצירה וקבלה',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-gematria',title:'גימטריה ומסורות מספר',author:'מקורות פרשניים וקבליים',period:'אוסף נושאי',kind:'archive'},
+          {id:'names-sefirot',title:'סמלי הספירות',author:'ספרות הקבלה',period:'אוסף נושאי',kind:'archive'}
+        ],features:['כל מסורת מקושרת למקור טקסטואלי או כתב יד; אין כאן כותרים מומצאים.'] },
+        { id:'ramchal', title:'הרמח״ל', subtitle:'סודות ההנהגה, התיקון והגאולה', items:[
+          {id:'ram-adir',title:'אדיר במרום',author:'רבי משה חיים לוצאטו — הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-daat',title:'דעת תבונות',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-kalach',title:'קל״ח פתחי חכמה',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-derekh-hashem',title:'דרך ה׳',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-mishkanei',title:'משכני עליון',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-geulah',title:'מאמר הגאולה',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-ikkarim',title:'מאמר העיקרים',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-derekh-etz',title:'דרך עץ חיים',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'ram-maamar-havikkur',title:'מאמר הוויכוח',author:'הרמח״ל',period:'המאה ה־18'}
+        ]},
+        { id:'soul', title:'הנשמה והקדושה', subtitle:'מוסר, עבודת הנפש ותיקון המידות', items:[
+          {id:'soul-shaarei',title:'שערי קדושה',author:'רבי חיים ויטאל',period:'המאה ה־16'},
+          {id:'soul-nefesh',title:'נפש החיים',author:'רבי חיים מוולוז׳ין',period:'המאה ה־19'},
+          {id:'soul-mesilat',title:'מסילת ישרים',author:'הרמח״ל',period:'המאה ה־18'},
+          {id:'soul-chovot',title:'חובות הלבבות',author:'רבנו בחיי אבן פקודה',period:'המאה ה־11'},
+          {id:'soul-reshit',title:'ראשית חכמה',author:'רבי אליהו די וידאש',period:'המאה ה־16'},
+          {id:'soul-chassidim',title:'ספר חסידים',author:'מסורת חסידי אשכנז',period:'ימי הביניים'},
+          {id:'soul-orchot',title:'אורחות צדיקים',author:'מחבר לא ידוע',period:'ימי הביניים'},
+          {id:'soul-pele',title:'פלא יועץ',author:'רבי אליעזר פאפו',period:'המאה ה־19'},
+          {id:'soul-yesod',title:'יסוד ושורש העבודה',author:'רבי אלכסנדר זיסקינד מהורודנה',period:'המאה ה־18'},
+          {id:'soul-cheshbon',title:'חשבון הנפש',author:'רבי מנחם מנדל לפין',period:'המאה ה־19'}
+        ]},
+        { id:'hasidut', title:'החסידות', subtitle:'תורת החסידות וההתבוננות', items:[
+          {id:'has-tanya',title:'תניא',author:'רבי שניאור זלמן מלאדי',period:'המאה ה־18'},
+          {id:'has-likutey',title:'ליקוטי מוהר״ן',author:'רבי נחמן מברסלב',period:'המאה ה־19'},
+          {id:'has-sichot',title:'שיחות הר״ן',author:'רבי נחמן מברסלב; נערך בידי תלמידיו',period:'המאה ה־19'},
+          {id:'has-middot',title:'ספר המידות',author:'רבי נחמן מברסלב',period:'המאה ה־19'},
+          {id:'has-noam',title:'נועם אלימלך',author:'רבי אלימלך מליז׳נסק',period:'המאה ה־18'},
+          {id:'has-kedushat',title:'קדושת לוי',author:'רבי לוי יצחק מברדיצ׳ב',period:'המאה ה־18'},
+          {id:'has-meor',title:'מאור עיניים',author:'רבי מנחם נחום מצ׳רנוביל',period:'המאה ה־18'},
+          {id:'has-sefat',title:'שפת אמת',author:'רבי יהודה אריה ליב אלתר',period:'המאה ה־19'},
+          {id:'has-bnei',title:'בני יששכר',author:'רבי צבי אלימלך שפירא מדינוב',period:'המאה ה־19'},
+          {id:'has-pri-tzadik',title:'פרי צדיק',author:'רבי צדוק הכהן מלובלין',period:'המאה ה־19'},
+          {id:'has-mei',title:'מי השילוח',author:'רבי מרדכי יוסף ליינר מאיזביצא',period:'המאה ה־19'},
+          {id:'has-shem',title:'שם משמואל',author:'רבי שמואל בורנשטיין מסוכטשוב',period:'המאה ה־20'},
+          {id:'has-tzidkat',title:'צדקת הצדיק',author:'רבי צדוק הכהן מלובלין',period:'המאה ה־19'},
+          {id:'has-likutey-torah',title:'ליקוטי תורה',author:'רבי שניאור זלמן מלאדי וממשיכי עריכתו',period:'המאה ה־19'},
+          {id:'has-torah-or',title:'תורה אור',author:'רבי שניאור זלמן מלאדי',period:'המאה ה־19'}
+        ]},
+        { id:'kavvanot', title:'כוונות וזמן', subtitle:'תפילה, ייחודים ומעגל השנה', items:[
+          {id:'kav-siddur-rashash',title:'סידור הרש״ש',author:'רבי שלום שרעבי — הרש״ש',period:'המאה ה־18'},
+          {id:'kav-nehar',title:'נהר שלום',author:'רבי שלום שרעבי — הרש״ש',period:'המאה ה־18'},
+          {id:'kav-rehovot',title:'רחובות הנהר',author:'מסורת הרש״ש',period:'מסורת קבלית'},
+          {id:'kav-maggid',title:'מגיד מישרים',author:'מסורת המיוחסת לרבי יוסף קארו',period:'המאה ה־16',note:'החיבור מוצג לפי מסורת הייחוס; אין לקבוע מסקנה היסטורית חד־משמעית על מקורו.'},
+          {id:'kav-siddur-ari',title:'סידור האר״י',author:'נוסחים המבוססים על מסורת האר״י',period:'מסורות קבליות'},
+          {id:'kav-chatzot',title:'תיקון חצות',author:'סדר תפילה ומנהג',period:'מסורת תפילה'},
+          {id:'kav-omer',title:'סדר ספירת העומר',author:'מסורת התפילה והכוונות',period:'ליטורגיה יהודית'},
+          {id:'kav-kitzur',title:'קיצור הכוונות',author:'ייחוס ומהדורה דורשים אימות',period:'ייחוס לא ודאי',note:'נכלל כפריט לבדיקת ביבליוגרפיה ולא כייחוס מוסכם.'}
+        ]},
+        { id:'visions', title:'חזיונות עתיקים', subtitle:'ספרות אפוקליפטית ופסאודואפיגרפית', items:[
+          {id:'vis-1enoch',title:'חנוך הראשון',author:'חיבור מורכב; נשתמר בעיקר בגעז',period:'העת העתיקה',note:'אינו חלק מקאנון התנ״ך היהודי.'},
+          {id:'vis-2enoch',title:'חנוך השני',author:'מחבר לא ידוע',period:'העת העתיקה',note:'מסורת טקסטואלית נפרדת מחנוך הראשון.'},
+          {id:'vis-jubilees',title:'ספר היובלים',author:'מחבר יהודי לא ידוע',period:'תקופת בית שני',note:'חיבור יהודי קדום; אינו חלק מן הקאנון הרבני.'},
+          {id:'vis-4ezra',title:'חזון עזרא',author:'מחבר/עורך לא ידוע',period:'סוף המאה ה־1 לספירה'},
+          {id:'vis-2baruch',title:'חזון ברוך השני',author:'מחבר יהודי לא ידוע',period:'סוף המאה ה־1 / תחילת ה־2'},
+          {id:'vis-testaments',title:'צוואות שנים עשר השבטים',author:'חיבור מורכב; שכבות עריכה שונות',period:'העת העתיקה'},
+          {id:'vis-adam',title:'ספר אדם וחוה',author:'מסורות שונות',period:'העת העתיקה המאוחרת'},
+          {id:'vis-life-adam',title:'חיי אדם וחוה',author:'מסורת פסאודואפיגרפית',period:'העת העתיקה המאוחרת'},
+          {id:'vis-ascension',title:'עליית ישעיהו',author:'חיבור מורכב',period:'העת העתיקה'},
+          {id:'vis-1baruch',title:'ספר ברוך הראשון',author:'מחבר לא ידוע',period:'העת העתיקה',note:'נוסחים ושפות מסירה שונות; אינו חלק מקאנון התנ״ך היהודי.'}
+        ]},
+        { id:'qumran', title:'מדבר יהודה', subtitle:'מגילות וממצאים מקומראן', items:[
+          {id:'qum-isaiah',title:'מגילת ישעיהו הגדולה',author:'מעתיקים קדומים',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-temple',title:'מגילת המקדש',author:'מחבר לא ידוע',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-hodayot',title:'מגילת ההודיות',author:'מחברי היחד / מסורת קומראן',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-war',title:'מגילת מלחמת בני אור בבני חושך',author:'מחבר לא ידוע',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-pesher',title:'פשר חבקוק',author:'פרשן קומראני לא ידוע',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-genesis',title:'מגילת בראשית החיצונית',author:'מחבר לא ידוע',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-copper',title:'מגילת הנחושת',author:'מחבר לא ידוע',period:'תקופת בית שני',kind:'artifact'},
+          {id:'qum-psalms',title:'מגילת המזמורים',author:'מעתיקים קדומים',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-damascus',title:'ברית דמשק',author:'קהילת היחד / מסורת קומראן',period:'תקופת בית שני',kind:'manuscript'},
+          {id:'qum-community',title:'סרך היחד',author:'קהילת היחד / מסורת קומראן',period:'תקופת בית שני',kind:'manuscript'}
+        ]},
+        { id:'manuscripts', title:'כתבי יד נדירים', subtitle:'אוספים מוזיאליים של כתבי יד ופריטים', items:[
+          {id:'ms-genizah',title:'אוסף כתבי הגניזה הקהירית',author:'מעתיקים ויוצרים רבים',period:'ימי הביניים ואילך',kind:'archive'},
+          {id:'ms-kabbalah',title:'כתבי יד קבליים נדירים',author:'מחברים ומעתיקים שונים',period:'ימי הביניים ואילך',kind:'archive'},
+          {id:'ms-hekhalot',title:'כתבי יד של ספרות ההיכלות',author:'מעתיקים שונים',period:'ימי הביניים',kind:'archive'},
+          {id:'ms-prayer',title:'קטעי תפילה ומיסטיקה מן הגניזה',author:'קהילות ומעתיקים שונים',period:'ימי הביניים',kind:'archive'},
+          {id:'ms-codices',title:'קודקסים עבריים מאוירים',author:'סופרים ומאיירים שונים',period:'ימי הביניים ואילך',kind:'artifact'},
+          {id:'ms-catalogues',title:'קטלוגי כתבי יד וקולופונים',author:'סופרים ומקטלגים שונים',period:'תקופות שונות',kind:'archive'}
+        ]}
+      ];
+      const CATALOG = [];
+      LIBRARY_SECTIONS.forEach(section => section.items.forEach(item => {
+        item.sectionId = section.id;
+        CATALOG.push(item);
+      }));
+      const BOOK_BY_ID = Object.fromEntries(CATALOG.map(item => [item.id, item]));
+      const sectionById = Object.fromEntries(LIBRARY_SECTIONS.map(section => [section.id, section]));
+      const clickableBooks = [];
+      const bookMeshById = new Map();
+      const normalizeCatalogTitle = value => String(value || '').replace(/[״׳"'׳״־–—\s]/g,'').toLowerCase();
+      const catalogDuplicateKeys = CATALOG.map(item => normalizeCatalogTitle(item.title)).filter((v,i,a) => a.indexOf(v) !== i);
+      if (catalogDuplicateKeys.length) console.warn('Repeated catalog title keys:', catalogDuplicateKeys);
+
+      function makeCanvasTexture(title, options = {}) {
+        const canvas = document.createElement('canvas');
+        canvas.width = options.width || 128;
+        canvas.height = options.height || 512;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (options.panel) {
+          const grd = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+          grd.addColorStop(0, '#17243a'); grd.addColorStop(1, '#080f1b');
+          ctx.fillStyle = grd; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.strokeStyle = 'rgba(224,185,112,.9)'; ctx.lineWidth = 5;
+          ctx.strokeRect(8,8,canvas.width-16,canvas.height-16);
+          ctx.fillStyle = '#f2d79e'; ctx.font = `bold ${options.fontSize || 54}px Arial`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+          ctx.fillText(title, canvas.width/2, canvas.height/2, canvas.width-70);
+        } else {
+          ctx.save();
+          ctx.translate(canvas.width/2, canvas.height/2);
+          ctx.rotate(-Math.PI/2);
+          ctx.fillStyle = 'rgba(205,160,83,.78)';
+          ctx.fillRect(8,22,5,canvas.height-44); ctx.fillRect(canvas.width-13,22,5,canvas.height-44);
+          ctx.fillStyle = 'rgba(239,207,144,.96)';
+          ctx.font = `bold ${Math.max(16, Math.min(30, 430 / Math.max(8, title.length)))}px Arial`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+          ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
+          ctx.fillText(title, 0, 0, canvas.height-36);
+          ctx.restore();
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+      function addSectionPlaque(parent, title) {
+        const texture = makeCanvasTexture(title, {width:1024,height:180,panel:true,fontSize:56});
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.55,0.62), new THREE.MeshBasicMaterial({map:texture,transparent:false,side:THREE.DoubleSide,toneMapped:false}));
+        plaque.position.set(0,11.9,0.22);
+        parent.add(plaque);
+      }
+      function addPhysicalBook(parent, item, x, shelfY, width, height, z = -0.04) {
+        const palette = [0x6b1d2f,0x1b5e4a,0x1d4373,0x9e6b1b,0x4a2559,0x7c2d36,0x1f4f5c,0x855322,0x26364d];
+        const idx = CATALOG.indexOf(item);
+        const color = palette[(idx * 5 + item.sectionId.length) % palette.length];
+        const coverMat = new THREE.MeshStandardMaterial({color,roughness:0.42,metalness:0.24,emissive:color,emissiveIntensity:0.045});
+        const book = new THREE.Mesh(new THREE.BoxGeometry(width,height,0.56),coverMat);
+        book.position.set(x,shelfY+height/2+0.065,z);
+        book.rotation.z = (idx % 13 === 0) ? 0.035 : (idx % 17 === 0 ? -0.025 : 0);
+        book.userData.bookId = item.id;
+        book.castShadow = true;
+        book.receiveShadow = true;
+        const spineTex = makeCanvasTexture(item.title);
+        const spine = new THREE.Mesh(new THREE.PlaneGeometry(width*0.82,height*0.82),new THREE.MeshBasicMaterial({map:spineTex,transparent:true,side:THREE.DoubleSide,toneMapped:false}));
+        spine.position.set(0,0,0.286);
+        book.add(spine);
+        parent.add(book);
+        clickableBooks.push(book);
+        bookMeshById.set(item.id,book);
+        return book;
+      }
+
+
+      // =========================================================================
+      // ZONE 1: GRAND TWO-STORY LIBRARY ROTUNDA (0, 0, 0)
+      // =========================================================================
+      const libraryGroup = new THREE.Group();
+      scene.add(libraryGroup);
+
+      const libFloor = new THREE.Mesh(new THREE.CylinderGeometry(23.2, 24.4, 1.2, 64), slateMarbleMat);
+      libFloor.position.y = -0.6;
+      libFloor.receiveShadow = true;
+      libraryGroup.add(libFloor);
+
+      // Crisp inlaid brass/gold compass rings & radial lines
+      for (const r of [4.8, 9.6, 14.4, 18.8]) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.13, r + 0.13, 64), brassGoldMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.025;
+        libraryGroup.add(ring);
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const ray = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 14.0), brassGoldMat);
+        ray.position.set(Math.cos(a) * 11.8, 0.02, Math.sin(a) * 11.8);
+        ray.rotation.y = -a + Math.PI / 2;
+        libraryGroup.add(ray);
+      }
+
+      // 20 two-story walnut & copper bookshelf bays with jewel-toned spines
+      const jewelSpines = [0x6b1d2f, 0x1b5e4a, 0x1d4373, 0x9e6b1b, 0x4a2559, 0x7c2d36, 0x1f4f5c, 0x855322];
+      const bayRadius = 17.8;
+
+      for (let i = 0; i < 20; i++) {
+        const angle = (i / 20) * Math.PI * 2;
+        const normA = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+        const isEastPortal = normA < 0.18 || normA > Math.PI * 2 - 0.18;
+        const isNorthPortal = Math.abs(normA - Math.PI * 1.5) < 0.18;
+        const section = LIBRARY_SECTIONS[i];
+        const sectionBooks = CATALOG.filter(item => item.sectionId === section.id);
+        if (isEastPortal || isNorthPortal) {
+          const portal = new THREE.Group();
+          portal.position.set(Math.cos(angle) * bayRadius, 0, Math.sin(angle) * bayRadius);
+          portal.lookAt(0, 0, 0);
+          for (const side of [-2.4, 2.4]) {
+            const pCol = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 10.6, 20), bronzeMat);
+            pCol.position.set(side, 5.3, 0);
+            pCol.castShadow = true;
+            portal.add(pCol);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.34, 0.45, 20), brassGoldMat);
+            cap.position.set(side, 10.6, 0);
+            portal.add(cap);
+          }
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.24, 14, 32, Math.PI), brassGoldMat);
+          arch.position.set(0, 10.6, 0);
+          portal.add(arch);
+          addSectionPlaque(portal, section.title);
+          // Two compact book alcoves keep the portal clear while retaining a shelf for this wing.
+          let slot = 0;
+          for (let row = 0; row < 4; row++) {
+            const y = 1.05 + row * 2.0;
+            for (const side of [-1.32, 1.32]) {
+              const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.18,0.13,0.92),copperMat);
+              shelf.position.set(side,y,-0.1);
+              portal.add(shelf);
+              for (let b = 0; b < 3; b++) {
+                const item = sectionBooks[slot++];
+                if (!item) continue;
+                const bw = 0.27, bh = 0.74 + ((slot + row) % 3) * 0.08;
+                addPhysicalBook(portal,item,side - 0.39 + b*0.39,y,bw,bh,-0.04);
+              }
+            }
+          }
+          libraryGroup.add(portal);
+          continue;
+        }
+
+        const bay = new THREE.Group();
+        bay.position.set(Math.cos(angle) * bayRadius, 0, Math.sin(angle) * bayRadius);
+        bay.lookAt(0, 0, 0);
+
+        const back = new THREE.Mesh(new THREE.BoxGeometry(4.4, 11.2, 0.48), walnutWoodMat);
+        back.position.set(0, 5.6, -0.52);
+        back.receiveShadow = true;
+        bay.add(back);
+
+        for (const side of [-2.12, 2.12]) {
+          const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.45, 0.65), bronzeMat);
+          pBase.position.set(side, 0.225, 0);
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 10.6, 18), brassGoldMat);
+          pillar.position.set(side, 5.75, 0);
+          pillar.castShadow = true;
+          const pCap = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.22, 0.42, 18), brassGoldMat);
+          pCap.position.set(side, 11.05, 0);
+          bay.add(pBase, pillar, pCap);
+        }
+
+        const archCrown = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.14, 12, 28, Math.PI), brassGoldMat);
+        archCrown.position.set(0, 11.0, -0.05);
+        bay.add(archCrown);
+
+        addSectionPlaque(bay, section.title);
+        let sectionSlot = 0;
+        for (let row = 0; row < 6; row++) {
+          const y = 1.05 + row * 1.62;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.13, 0.92), copperMat);
+          shelf.position.set(0, y, -0.1);
+          shelf.receiveShadow = true;
+          bay.add(shelf);
+          for (let b = 0; b < 10; b++) {
+            const item = sectionBooks[sectionSlot++];
+            if (!item) continue;
+            const bH = 0.72 + ((i * 7 + row * 2 + b * 3) % 5) * 0.09;
+            const bW = 0.28 + ((i + b) % 2) * 0.06;
+            addPhysicalBook(bay,item,-1.64 + b * 0.365,y,bW,bH,-0.04);
+          }
+        }
+
+        libraryGroup.add(bay);
+      }
+
+      // Ornate brass balcony ring with vertical balusters
+      const balconyDeck = new THREE.Mesh(new THREE.TorusGeometry(15.2, 0.30, 16, 64), bronzeMat);
+      balconyDeck.rotation.x = Math.PI / 2;
+      balconyDeck.position.y = 5.45;
+      libraryGroup.add(balconyDeck);
+
+      const balconyRail = new THREE.Mesh(new THREE.TorusGeometry(14.65, 0.14, 12, 64), brassGoldMat);
+      balconyRail.rotation.x = Math.PI / 2;
+      balconyRail.position.y = 6.65;
+      libraryGroup.add(balconyRail);
+
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const normA = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        if (normA < 0.18 || normA > Math.PI * 2 - 0.18 || Math.abs(normA - Math.PI * 1.5) < 0.18) continue;
+        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 8), brassGoldMat);
+        bal.position.set(Math.cos(a) * 14.65, 6.08, Math.sin(a) * 14.65);
+        libraryGroup.add(bal);
+      }
+
+      // Ribbed bronze/gold dome with translucent sapphire-cyan glass panels (opacity 0.22)
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(18.6, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.46),
+        sapphireGlassMat
+      );
+      dome.position.y = 11.1;
+      libraryGroup.add(dome);
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(18.6, 0.12, 10, 48, Math.PI * 0.46), bronzeMat);
+        rib.position.y = 11.1;
+        rib.rotation.y = a;
+        libraryGroup.add(rib);
+      }
+      const oculusRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.24, 14, 48), brassGoldMat);
+      oculusRing.rotation.x = Math.PI / 2;
+      oculusRing.position.y = 29.3;
+      libraryGroup.add(oculusRing);
+
+      // Dark bronze/marble reading pedestal with warm illuminated parchment open book
+      const pedStep = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.35, 32), slateMarbleMat);
+      pedStep.position.y = 0.175;
+      libraryGroup.add(pedStep);
+
+      const pedCol = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 1.55, 24), bronzeMat);
+      pedCol.position.y = 1.12;
+      pedCol.castShadow = true;
+      libraryGroup.add(pedCol);
+
+      const pedTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 1.45), brassGoldMat);
+      pedTop.position.y = 1.98;
+      pedTop.rotation.x = 0.22;
+      libraryGroup.add(pedTop);
+
+      const parchmentMat = new THREE.MeshStandardMaterial({
+        color: 0xe8d5b0, emissive: 0xd8a84e, emissiveIntensity: 0.28, roughness: 0.55
+      });
+      const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 1.15), parchmentMat);
+      leftPage.position.set(-0.46, 2.1, 0.04);
+      leftPage.rotation.set(0.22, 0, 0.08);
+      const rightPage = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 1.15), parchmentMat);
+      rightPage.position.set(0.46, 2.1, 0.04);
+      rightPage.rotation.set(0.22, 0, -0.08);
+      leftPage.visible = false;
+      rightPage.visible = false;
+      libraryGroup.add(leftPage, rightPage);
+
+      // Selected-volume display: the chosen shelf book is echoed as an illuminated open volume at the center.
+      const centerBookDisplay = new THREE.Group();
+      centerBookDisplay.position.set(0,2.12,0.18);
+      centerBookDisplay.visible = false;
+      centerBookDisplay.scale.setScalar(0.08);
+      const centerCoverMat = new THREE.MeshStandardMaterial({color:0x5d2630,roughness:0.3,metalness:0.42,emissive:0x7b4928,emissiveIntensity:0.12});
+      const centerPageMat = new THREE.MeshStandardMaterial({color:0xf0dfbd,emissive:0x8f6c32,emissiveIntensity:0.08,roughness:0.68,metalness:0.02,side:THREE.DoubleSide});
+      const centerSpine = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.12,1.38),centerCoverMat);
+      centerSpine.position.set(0,0.01,0);
+      centerBookDisplay.add(centerSpine);
+      const centerPageLeft = new THREE.Mesh(new THREE.BoxGeometry(1.08,0.065,1.3),centerPageMat);
+      centerPageLeft.position.set(-0.56,0.095,0);
+      centerPageLeft.rotation.z = -0.035;
+      const centerPageRight = new THREE.Mesh(new THREE.BoxGeometry(1.08,0.065,1.3),centerPageMat);
+      centerPageRight.position.set(0.56,0.095,0);
+      centerPageRight.rotation.z = 0.035;
+      const centerCoverLeft = new THREE.Mesh(new THREE.BoxGeometry(1.16,0.085,1.42),centerCoverMat);
+      centerCoverLeft.position.set(-0.63,0.012,0);
+      const centerCoverRight = new THREE.Mesh(new THREE.BoxGeometry(1.16,0.085,1.42),centerCoverMat);
+      centerCoverRight.position.set(0.63,0.012,0);
+      centerBookDisplay.add(centerCoverLeft,centerCoverRight,centerPageLeft,centerPageRight);
+      const centerTitleTex = makeCanvasTexture('ספר נבחר',{width:1024,height:180,panel:true,fontSize:58});
+      const centerTitlePlate = new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.31),new THREE.MeshBasicMaterial({map:centerTitleTex,transparent:false,side:THREE.DoubleSide,toneMapped:false}));
+      centerTitlePlate.position.set(0,0.19,0.79);
+      centerBookDisplay.add(centerTitlePlate);
+      libraryGroup.add(centerBookDisplay);
+
+
+      // Subtle golden dust motes
+      const dustGeo = new THREE.BufferGeometry();
+      const dustCount = 120;
+      const dustPositions = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        const r = Math.random() * 14;
+        const a = Math.random() * Math.PI * 2;
+        dustPositions[i * 3] = Math.cos(a) * r;
+        dustPositions[i * 3 + 1] = 1.8 + Math.random() * 13;
+        dustPositions[i * 3 + 2] = Math.sin(a) * r;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+      const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+        color: 0xd4a24c, size: 0.14, transparent: true, opacity: 0.65
+      }));
+      libraryGroup.add(dustPoints);
+
+      // =========================================================================
+      // MARBLE & BRASS BRIDGES
+      // =========================================================================
+      function createBridge(length, width, x, z, rotY) {
+        const b = new THREE.Group();
+        b.position.set(x, 0, z);
+        b.rotation.y = rotY;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(length, 0.75, width), slateMarbleMat);
+        deck.position.y = -0.375;
+        deck.receiveShadow = true;
+        b.add(deck);
+        for (const side of [-width / 2 + 0.25, width / 2 - 0.25]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.16, 0.24), brassGoldMat);
+          rail.position.set(0, 1.05, side);
+          b.add(rail);
+          const count = Math.floor(length / 2.2);
+          for (let i = 0; i <= count; i++) {
+            const px = -length / 2 + (i / count) * length;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 10), bronzeMat);
+            post.position.set(px, 0.525, side);
+            b.add(post);
+          }
+        }
+        scene.add(b);
+      }
+
+      // East Bridge -> Hall of Light & Resonance (44, 0, 0)
+      createBridge(18, 6.2, 24, 0, 0);
+      // North Bridge -> Garden of Eden (0, 0, -48)
+      createBridge(20, 6.2, 0, -25, Math.PI / 2);
+
+      // =========================================================================
+      // ZONE 2: HALL OF LIGHT & RESONANCE (44, 0, 0)
+      // =========================================================================
+      const resonanceGroup = new THREE.Group();
+      resonanceGroup.position.set(44, 0, 0);
+      scene.add(resonanceGroup);
+
+      const resFloor = new THREE.Mesh(new THREE.CylinderGeometry(18.5, 19.6, 1.2, 64), darkBasaltMat);
+      resFloor.position.y = -0.6;
+      resFloor.receiveShadow = true;
+      resonanceGroup.add(resFloor);
+
+      for (const r of [7.8, 12.6, 16.4]) {
+        const gRing = new THREE.Mesh(new THREE.RingGeometry(r - 0.12, r + 0.12, 64), brassGoldMat);
+        gRing.rotation.x = -Math.PI / 2;
+        gRing.position.y = 0.025;
+        resonanceGroup.add(gRing);
+      }
+
+      // Brass cymatics basin with animated radial Chladni water ripples
+      const basinBase = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.8, 1.05, 64), bronzeMat);
+      basinBase.position.y = 0.525;
+      basinBase.receiveShadow = true;
+      resonanceGroup.add(basinBase);
+
+      const basinRim = new THREE.Mesh(new THREE.TorusGeometry(6.05, 0.48, 20, 64), brassGoldMat);
+      basinRim.rotation.x = Math.PI / 2;
+      basinRim.position.y = 1.08;
+      resonanceGroup.add(basinRim);
+
+      const waterGeo = new THREE.PlaneGeometry(11.6, 11.6, 56, 56);
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x22d3ee, emissive: 0x0e7490, emissiveIntensity: 0.45,
+        roughness: 0.09, metalness: 0.22, transparent: true, opacity: 0.88, side: THREE.DoubleSide
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = 1.12;
+      resonanceGroup.add(waterMesh);
+
+      // Floating dual-tetrahedron Merkaba core (gold wireframe + glowing cyan crystal)
+      const merkabaGroup = new THREE.Group();
+      merkabaGroup.position.y = 5.8;
+
+      const tetraGeo = new THREE.TetrahedronGeometry(2.35, 0);
+      const merkabaMat = new THREE.MeshPhysicalMaterial({
+        color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.55,
+        roughness: 0.08, metalness: 0.24, transparent: true, opacity: 0.62
+      });
+      const tetraUp = new THREE.Mesh(tetraGeo, merkabaMat);
+      const tetraDown = new THREE.Mesh(tetraGeo, merkabaMat);
+      tetraDown.rotation.set(Math.PI, Math.PI / 3, 0);
+
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0xd4a24c, wireframe: true });
+      const wireUp = new THREE.Mesh(tetraGeo, wireMat);
+      const wireDown = new THREE.Mesh(tetraGeo, wireMat);
+      wireDown.rotation.set(Math.PI, Math.PI / 3, 0);
+
+      const haloRing1 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.055, 12, 64), brassGoldMat);
+      haloRing1.rotation.x = Math.PI / 2.2;
+      const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.045, 12, 64), brassGoldMat);
+      haloRing2.rotation.y = Math.PI / 3;
+
+      merkabaGroup.add(tetraUp, tetraDown, wireUp, wireDown, haloRing1, haloRing2);
+      resonanceGroup.add(merkabaGroup);
+
+      // 4 detailed neoclassical ministering angels on pedestals with sculpted wings & halos
+      const angelGlows = [0x22d3ee, 0xd4a24c, 0x38bdf8, 0xe6be68];
+      function buildAngelStatue(glowHex) {
+        const g = new THREE.Group();
+        const statueMat = new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.34, metalness: 0.14 });
+        const wingMat = new THREE.MeshStandardMaterial({
+          color: 0xd8d0c2, emissive: glowHex, emissiveIntensity: 0.22,
+          roughness: 0.28, transparent: true, opacity: 0.92, side: THREE.DoubleSide
+        });
+
+        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.75, 0.55, 24), bronzeMat);
+        p1.position.y = 0.275;
+        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 1.65, 24), slateMarbleMat);
+        p2.position.y = 1.375;
+        const pTrim = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.09, 10, 28), brassGoldMat);
+        pTrim.rotation.x = Math.PI / 2;
+        pTrim.position.y = 2.18;
+        g.add(p1, p2, pTrim);
+
+        const lathePts = [
+          new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.76, 0.0),
+          new THREE.Vector2(0.58, 1.2), new THREE.Vector2(0.45, 2.3),
+          new THREE.Vector2(0.58, 3.0), new THREE.Vector2(0.32, 3.4),
+          new THREE.Vector2(0.2, 3.58), new THREE.Vector2(0.0, 3.58)
+        ];
+        const robe = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 24), statueMat);
+        robe.position.y = 2.2;
+        robe.castShadow = true;
+        g.add(robe);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 20), statueMat);
+        head.position.y = 6.18;
+        g.add(head);
+
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.055, 12, 36), brassGoldMat);
+        halo.position.set(0, 6.26, -0.24);
+        g.add(halo);
+
+        for (const side of [-1, 1]) {
+          const shape = new THREE.Shape();
+          shape.moveTo(0, 0);
+          shape.quadraticCurveTo(side * 1.65, 1.85, side * 2.55, 0.95);
+          shape.quadraticCurveTo(side * 2.15, -0.75, side * 0.72, -1.75);
+          shape.lineTo(0, -1.0);
+          const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2
+          });
+          const wing = new THREE.Mesh(geo, wingMat);
+          wing.position.set(side * 0.28, 4.95, -0.36);
+          wing.rotation.y = side * -0.26;
+          g.add(wing);
+        }
+        return g;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const angel = buildAngelStatue(angelGlows[i]);
+        angel.position.set(Math.cos(a) * 12.6, 0, Math.sin(a) * 12.6);
+        angel.lookAt(0, 0, 0);
+        resonanceGroup.add(angel);
+      }
+
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const normA = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        if (Math.abs(normA - Math.PI) < 0.22) continue;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 10.5, 18), bronzeMat);
+        col.position.set(Math.cos(a) * 17.6, 5.25, Math.sin(a) * 17.6);
+        col.castShadow = true;
+        resonanceGroup.add(col);
+      }
+      const resRingBeam = new THREE.Mesh(new THREE.TorusGeometry(17.6, 0.36, 14, 64), brassGoldMat);
+      resRingBeam.rotation.x = Math.PI / 2;
+      resRingBeam.position.y = 10.6;
+      resonanceGroup.add(resRingBeam);
+
+      // =========================================================================
+      // ZONE 3: OPEN-AIR GARDEN OF EDEN (0, 0, -48)
+      // =========================================================================
+      const edenGroup = new THREE.Group();
+      edenGroup.position.set(0, 0, -48);
+      scene.add(edenGroup);
+
+      const grassBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(24.5, 26, 1.2, 64),
+        new THREE.MeshStandardMaterial({ color: 0x24593a, roughness: 0.88 })
+      );
+      grassBase.position.y = -0.6;
+      grassBase.receiveShadow = true;
+      edenGroup.add(grassBase);
+
+      const pondGeo = new THREE.CircleGeometry(8.8, 56);
+      const pondMat = new THREE.MeshPhysicalMaterial({
+        color: 0x15b8c9, emissive: 0x0b5e73, emissiveIntensity: 0.28,
+        roughness: 0.08, metalness: 0.18, transparent: true, opacity: 0.88
+      });
+      const pond = new THREE.Mesh(pondGeo, pondMat);
+      pond.rotation.x = -Math.PI / 2;
+      pond.position.y = 0.08;
+      edenGroup.add(pond);
+
+      const pondRim = new THREE.Mesh(new THREE.TorusGeometry(8.9, 0.28, 12, 64), brassGoldMat);
+      pondRim.rotation.x = Math.PI / 2;
+      pondRim.position.y = 0.12;
+      edenGroup.add(pondRim);
+
+      const treeIsland = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.4, 0.65, 28), bronzeMat);
+      treeIsland.position.y = 0.32;
+      edenGroup.add(treeIsland);
+
+      const cliff = new THREE.Mesh(new THREE.BoxGeometry(10.5, 6.2, 3.6), slateMarbleMat);
+      cliff.position.set(0, 3.1, -11.4);
+      cliff.castShadow = true;
+      edenGroup.add(cliff);
+
+      const waterfallRibbons = [];
+      for (let i = -2.2; i <= 2.2; i += 1.1) {
+        const ribbon = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 6.2),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+        );
+        ribbon.position.set(i, 3.1, -9.55);
+        edenGroup.add(ribbon);
+        waterfallRibbons.push(ribbon);
+      }
+
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 1.38, 8.8, 18),
+        new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.85 })
+      );
+      trunk.position.y = 4.6;
+      trunk.castShadow = true;
+      edenGroup.add(trunk);
+
+      const foliageColors = [0x1b5e4a, 0x24593a, 0x164a38, 0x2e6e46];
+      const canopyData = [
+        [0, 10.2, 0, 4.1], [-2.9, 8.5, 1.6, 2.8], [2.9, 8.8, -1.2, 3.0],
+        [0.8, 12.1, -1.5, 2.5], [-1.4, 10.8, -1.8, 2.3], [1.6, 9.5, 1.9, 2.2]
+      ];
+      canopyData.forEach(([x, y, z, r], idx) => {
+        const leaf = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(r, 2),
+          new THREE.MeshStandardMaterial({ color: foliageColors[idx % foliageColors.length], roughness: 0.68 })
+        );
+        leaf.position.set(x, y, z);
+        leaf.castShadow = true;
+        edenGroup.add(leaf);
+      });
+
+      const amberFruitMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.62, roughness: 0.22, metalness: 0.45
+      });
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), amberFruitMat);
+        fruit.position.set(Math.cos(a) * 3.15, 8.6 + (i % 3) * 1.15, Math.sin(a) * 3.15);
+        edenGroup.add(fruit);
+      }
+
+      const chayotOrbs = [];
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const px = Math.cos(a) * 13.8;
+        const pz = Math.sin(a) * 13.8;
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 2.1, 20), bronzeMat);
+        ped.position.set(px, 1.05, pz);
+        ped.castShadow = true;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.08, 10, 28), brassGoldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(px, 2.12, pz);
+        const orb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.95, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0xd4a24c, emissive: 0xb47b24, emissiveIntensity: 0.48, roughness: 0.18, metalness: 0.72
+          })
+        );
+        orb.position.set(px, 3.45, pz);
+        edenGroup.add(ped, ring, orb);
+        chayotOrbs.push(orb);
+      }
+
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        if (Math.sin(a) > 0.68) continue;
+        const tx = Math.cos(a) * 21.5;
+        const tz = Math.sin(a) * 21.5;
+        const cTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.2, 8), walnutWoodMat);
+        cTrunk.position.set(tx, 1.1, tz);
+        const cCrown = new THREE.Mesh(new THREE.ConeGeometry(1.65, 8.2, 10), new THREE.MeshStandardMaterial({ color: 0x1b5e4a, roughness: 0.82 }));
+        cCrown.position.set(tx, 5.4, tz);
+        edenGroup.add(cTrunk, cCrown);
+      }
+
+
+      // =========================================================================
+      // LIBRARY INTERACTION — ray picking, catalog navigation, reader and text API
+      // =========================================================================
+      const ui = {
+        section: document.getElementById('section-select'),
+        search: document.getElementById('catalog-search'),
+        list: document.getElementById('book-list'),
+        caption: document.getElementById('section-count'),
+        overlay: document.getElementById('reader-overlay'),
+        title: document.getElementById('reader-title'),
+        subtitle: document.getElementById('reader-subtitle'),
+        status: document.getElementById('reader-status'),
+        pageLeft: document.getElementById('reader-page-left'),
+        pageRight: document.getElementById('reader-page-right'),
+        chapterWrap: document.getElementById('chapter-wrap'),
+        chapterSelect: document.getElementById('chapter-select'),
+        subbookWrap: document.getElementById('subbook-wrap'),
+        subbookSelect: document.getElementById('subbook-select'),
+        prev: document.getElementById('chapter-prev'),
+        next: document.getElementById('chapter-next')
+      };
+      let selectedBook = null;
+      let selectedSubtext = null;
+      let currentZone = 'library';
+      let drawerWasVisible = true;
+      let selectedChapter = 1;
+      let readerRequestToken = 0;
+      let displayIntro = 0;
+      function createNode(tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+      function sectionItemList(section) {
+        const own = CATALOG.filter(item => item.sectionId === section.id);
+        const linked = (section.linked || []).map(id => BOOK_BY_ID[id]).filter(Boolean);
+        return [...own, ...linked];
+      }
+      function renderCatalog() {
+        const section = sectionById[ui.section.value] || LIBRARY_SECTIONS[0];
+        const q = (ui.search.value || '').trim().toLocaleLowerCase('he');
+        const items = sectionItemList(section).filter(item => {
+          const searchable = [item.title,item.author,item.period,item.description,item.note].join(' ').toLocaleLowerCase('he');
+          return !q || searchable.includes(q);
+        });
+        ui.list.replaceChildren();
+        ui.caption.textContent = `${items.length} כרכים · ${LIBRARY_SECTIONS.length} אגפים`;
+        items.forEach((item,index) => {
+          const row = createNode('button',`book-row${['archive','artifact','manuscript'].includes(item.kind) ? ' archive' : ''}`);
+          row.type = 'button';
+          const n = createNode('span','book-index',String(index+1).padStart(2,'0'));
+          const label = createNode('span','book-label');
+          label.appendChild(createNode('span','',item.title));
+          label.appendChild(createNode('small','',item.author || item.period || 'מקור מסורתי'));
+          const mark = createNode('span','row-mark','›');
+          row.append(n,label,mark);
+          row.addEventListener('click',() => selectBook(item.id));
+          ui.list.appendChild(row);
+        });
+        if (section.features && section.features.length) {
+          ui.list.appendChild(createNode('div','drawer-foot','מסלולים ומפתחות בתוך האגף'));
+          section.features.forEach(feature => {
+            const note = createNode('div','drawer-foot',feature);
+            note.style.marginTop = '0';
+            note.style.borderTop = '0';
+            note.style.padding = '5px 14px';
+            ui.list.appendChild(note);
+          });
+        }
+      }
+      LIBRARY_SECTIONS.forEach(section => {
+        const option = createNode('option','',`${String(LIBRARY_SECTIONS.indexOf(section)+1).padStart(2,'0')} · ${section.title}`);
+        option.value = section.id;
+        ui.section.appendChild(option);
+      });
+      ui.section.addEventListener('change',renderCatalog);
+      ui.search.addEventListener('input',renderCatalog);
+      renderCatalog();
+      const resonancePanel = document.getElementById('resonance-panel');
+      const frequencySlider = document.getElementById('frequency-slider');
+      const frequencyValue = document.getElementById('frequency-value');
+      frequencySlider.addEventListener('input',() => {
+        const hz = Number(frequencySlider.value) || 432;
+        frequencyValue.textContent = `${hz} Hz`;
+        if (window.MERKAVAH_HALL) window.MERKAVAH_HALL.setFrequency(hz);
+      });
+      document.querySelectorAll('[data-light-color]').forEach(button => button.addEventListener('click',() => {
+        if (window.MERKAVAH_HALL) window.MERKAVAH_HALL.setColor(Number(button.dataset.lightColor));
+        document.querySelectorAll('[data-light-color]').forEach(other => other.style.outline = other === button ? '2px solid rgba(255,255,255,.9)' : 'none');
+      }));
+
+      function selectedTextRef() {
+        if (!selectedBook) return null;
+        const target = selectedSubtext || selectedBook;
+        if (!target.ref) return null;
+        return `${target.ref} ${selectedChapter}`;
+      }
+      function populateChapterControls() {
+        if (!selectedBook) return;
+        const subs = selectedBook.subtexts || null;
+        ui.subbookWrap.hidden = !subs;
+        ui.subbookSelect.replaceChildren();
+        if (subs) {
+          subs.forEach((sub,index) => {
+            const opt = createNode('option','',sub.title);
+            opt.value = String(index);
+            ui.subbookSelect.appendChild(opt);
+          });
+          selectedSubtext = subs[0];
+        } else {
+          selectedSubtext = selectedBook.ref ? selectedBook : null;
+        }
+        const total = (selectedSubtext && selectedSubtext.chapters) || selectedBook.chapters || 0;
+        ui.chapterWrap.hidden = !total;
+        ui.chapterSelect.replaceChildren();
+        for (let i=1;i<=total;i++) {
+          const opt = createNode('option','',String(i)); opt.value=String(i); ui.chapterSelect.appendChild(opt);
+        }
+        selectedChapter = 1;
+        ui.chapterSelect.value = '1';
+        ui.prev.hidden = !total; ui.next.hidden = !total;
+      }
+      function flattenText(value, out=[]) {
+        if (Array.isArray(value)) value.forEach(v => flattenText(v,out));
+        else if (value !== null && value !== undefined && String(value).trim()) out.push(String(value).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&quot;/g,'״').trim());
+        return out;
+      }
+      function renderPageText(lines) {
+        ui.pageLeft.replaceChildren(); ui.pageRight.replaceChildren();
+        const midpoint = Math.ceil(lines.length/2);
+        [lines.slice(0,midpoint),lines.slice(midpoint)].forEach((part,pageIndex) => {
+          const dest = pageIndex === 0 ? ui.pageRight : ui.pageLeft;
+          part.forEach((line,index) => {
+            const p = createNode('p');
+            const verseNo = createNode('span','verse',`${pageIndex===0?index+1:midpoint+index+1} `);
+            p.appendChild(verseNo); p.appendChild(document.createTextNode(line)); dest.appendChild(p);
+          });
+        });
+        if (!lines.length) {
+          ui.pageRight.appendChild(createNode('p','', 'לא נמצא טקסט בפרק שנבחר.'));
+        }
+      }
+      async function loadCanonicalChapter() {
+        const token = ++readerRequestToken;
+        const tref = selectedTextRef();
+        if (!tref) return;
+        ui.status.textContent = 'טוען את הנוסח העברי מן הספרייה הדיגיטלית של Sefaria…';
+        ui.pageLeft.replaceChildren(); ui.pageRight.replaceChildren();
+        try {
+          const url = `https://www.sefaria.org/api/v3/texts/${encodeURIComponent(tref)}?version=hebrew&return_format=text_only`;
+          const response = await fetch(url,{headers:{'Accept':'application/json'}});
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (token !== readerRequestToken) return;
+          const version = Array.isArray(data.versions) ? data.versions.find(v => !v.language || String(v.language).toLowerCase().startsWith('he')) || data.versions[0] : null;
+          const raw = version ? version.text : (data.text || data.he || []);
+          const lines = flattenText(raw);
+          if (!lines.length) throw new Error('No Hebrew text in response');
+          renderPageText(lines);
+          const sourceLink = document.createElement('a');
+          sourceLink.href = `https://www.sefaria.org/${encodeURIComponent(tref.replaceAll(' ', '_'))}`;
+          sourceLink.target = '_blank'; sourceLink.rel = 'noopener'; sourceLink.textContent = 'Sefaria';
+          ui.status.replaceChildren(document.createTextNode(`${data.heRef || data.ref || tref} · נוסח עברי נטען ממקור חיצוני: `),sourceLink);
+        } catch (error) {
+          if (token !== readerRequestToken) return;
+          ui.status.textContent = 'לא ניתן לטעון את המקור כרגע. הכרך קיים בקטלוג, אך לא נציג נוסח משוחזר במקום טקסט מאומת.';
+          renderPageText(['החיבור נבחר ונפתח במרכז הספרייה. חיבור מלא של הטקסט תלוי בזמינות המהדורה הדיגיטלית ובשירות המקור.']);
+          console.warn('Sefaria text load failed:', error);
+        }
+      }
+      function showCatalogDetails(item) {
+        ui.status.textContent = item.kind === 'manuscript' || item.kind === 'artifact' || item.kind === 'archive'
+          ? 'פריט ארכיוני / מוזיאוני — מוצגים פרטי קטלוג, ולא שחזור של כתב יד או טקסט חסר.'
+          : 'רשומת קטלוג — טקסט מלא יוצג רק לאחר חיבור למהדורה דיגיטלית מאומתת.';
+        const details = [item.description,item.note,`מחבר / מסורת: ${item.author || 'לא ידוע'}`,`תקופה / סוג מקור: ${item.period || 'לא תוארך'}`,item.contents && item.contents.length ? `מפתח מסכתות / יחידות: ${item.contents.join(' · ')}` : null].filter(Boolean);
+        renderPageText(details);
+      }
+      function updateCenterBook(item) {
+        centerBookDisplay.visible = true;
+        centerBookDisplay.scale.setScalar(0.08);
+        displayIntro = 1;
+        centerPageLeft.rotation.z = -0.48;
+        centerPageRight.rotation.z = 0.48;
+        const palette = [0x6b1d2f,0x1b5e4a,0x1d4373,0x9e6b1b,0x4a2559,0x7c2d36,0x1f4f5c,0x855322];
+        const idx = CATALOG.indexOf(item);
+        centerCoverMat.color.setHex(palette[(idx*5+item.sectionId.length)%palette.length]);
+        centerCoverMat.emissive.setHex(0x8a642c);
+        const tex = makeCanvasTexture(item.title,{width:1024,height:180,panel:true,fontSize:54});
+        centerTitlePlate.material.map.dispose();
+        centerTitlePlate.material.map = tex;
+        centerTitlePlate.material.needsUpdate = true;
+      }
+      function selectBook(id) {
+        const item = BOOK_BY_ID[id];
+        if (!item) return;
+        selectedBook = item;
+        const drawerNode = document.getElementById('library-drawer');
+        drawerWasVisible = drawerNode.style.display !== 'none';
+        drawerNode.style.display = 'none';
+        ui.title.textContent = item.title;
+        const section = sectionById[item.sectionId];
+        ui.subtitle.textContent = `${section ? section.title : ''} · ${item.author || 'מחבר לא ידוע'} · ${item.period || ''}`;
+        populateChapterControls();
+        updateCenterBook(item);
+        ui.overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        if (item.ref || item.subtexts) loadCanonicalChapter();
+        else showCatalogDetails(item);
+        if (item.parentId) {
+          const parent = BOOK_BY_ID[item.parentId];
+          if (parent) ui.status.textContent += ' · יחידה הקשורה לכרך האב: ' + parent.title;
+        }
+        if (item.kind === 'part') {
+          ui.pageRight.insertBefore(createNode('p','',`יחידה פנימית בקורפוס של ${BOOK_BY_ID[item.parentId]?.title || 'הזוהר'}; היא מקוטלגת כיחידה ולא כעותק נוסף של היצירה.`),ui.pageRight.firstChild);
+        }
+      }
+      function closeReader() {
+        ui.overlay.classList.remove('open');
+        document.body.style.overflow = '';
+        if (currentZone === 'library' && drawerWasVisible) document.getElementById('library-drawer').style.display = 'flex';
+      }
+      document.getElementById('reader-close').addEventListener('click',closeReader);
+      ui.overlay.addEventListener('click',event => { if (event.target === ui.overlay) closeReader(); });
+      document.addEventListener('keydown',event => { if (event.key === 'Escape') closeReader(); });
+      ui.subbookSelect.addEventListener('change',() => {
+        if (!selectedBook || !selectedBook.subtexts) return;
+        selectedSubtext = selectedBook.subtexts[Number(ui.subbookSelect.value)] || selectedBook.subtexts[0];
+        const total = selectedSubtext.chapters || 0;
+        ui.chapterSelect.replaceChildren();
+        for (let i=1;i<=total;i++) { const opt=createNode('option','',String(i));opt.value=String(i);ui.chapterSelect.appendChild(opt); }
+        selectedChapter=1;ui.chapterSelect.value='1';loadCanonicalChapter();
+      });
+      ui.chapterSelect.addEventListener('change',() => { selectedChapter=Number(ui.chapterSelect.value)||1;loadCanonicalChapter(); });
+      ui.prev.addEventListener('click',() => { if(selectedChapter>1){selectedChapter--;ui.chapterSelect.value=String(selectedChapter);loadCanonicalChapter();} });
+      ui.next.addEventListener('click',() => { const total=(selectedSubtext&&selectedSubtext.chapters)||selectedBook?.chapters||0;if(selectedChapter<total){selectedChapter++;ui.chapterSelect.value=String(selectedChapter);loadCanonicalChapter();} });
+
+      // Tap/click a physical spine to open the corresponding catalog volume.
+      const bookRaycaster = new THREE.Raycaster();
+      const bookPointer = new THREE.Vector2();
+      let pointerDown = null;
+      renderer.domElement.addEventListener('pointerdown',event => { pointerDown={x:event.clientX,y:event.clientY}; });
+      renderer.domElement.addEventListener('pointerup',event => {
+        if (!pointerDown) return;
+        const moved = Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);
+        pointerDown = null;
+        if (moved > 7) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        bookPointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
+        bookPointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
+        bookRaycaster.setFromCamera(bookPointer,camera);
+        const hits = bookRaycaster.intersectObjects(clickableBooks,true);
+        if (hits.length) {
+          let node = hits[0].object;
+          while (node && !node.userData.bookId) node = node.parent;
+          if (node && node.userData.bookId) selectBook(node.userData.bookId);
+        }
+      });
+      document.querySelectorAll('[data-zone]').forEach(btn => btn.addEventListener('click',() => {
+        document.querySelectorAll('[data-zone]').forEach(other => other.classList.toggle('active',other===btn));
+        const zone = btn.dataset.zone;
+        currentZone = zone;
+        if (window.MERKAVAH_HALL && window.MERKAVAH_HALL.teleport) window.MERKAVAH_HALL.teleport(zone);
+        const drawer = document.getElementById('library-drawer');
+        drawer.style.display = zone === 'library' ? 'flex' : 'none';
+        resonancePanel.style.display = zone === 'resonance' ? 'flex' : 'none';
+        document.getElementById('scene-hint').textContent = zone === 'library' ? 'געו בספר שעל המדף כדי להעלות אותו אל מרכז ההיכל' : zone === 'resonance' ? 'היכל אור ותהודה · המרכבה, המים והתהודה פועלים בחדר הייעודי' : 'גן עדן · מרחב הגן והמעיין';
+      }));
+      document.getElementById('catalog-toggle').addEventListener('click',() => {
+        if (currentZone !== 'library') return;
+        const drawerNode = document.getElementById('library-drawer');
+        drawerNode.style.display = drawerNode.style.display === 'none' ? 'flex' : 'none';
+      });
+      window.MERKAVAH_LIBRARY = {
+        openBook: selectBook,
+        selectWing: function(id) { if(sectionById[id]) {ui.section.value=id;renderCatalog();} },
+        getCatalog: function() { return CATALOG.map(({id,title,author,period,sectionId,kind})=>({id,title,author,period,sectionId,kind})); },
+        getSections: function() { return LIBRARY_SECTIONS.map(({id,title})=>({id,title})); },
+        closeBook: closeReader
+      };
+
+
+      // =========================================================================
+      // SILENT INTEGRATION BRIDGE (window.MERKAVAH_HALL)
+      // =========================================================================
+      const ZONES = {
+        library:   { pos: new THREE.Vector3(0, 7.2, 16.5),   target: new THREE.Vector3(0, 3.6, -2) },
+        resonance: { pos: new THREE.Vector3(44, 6.8, 18.0),  target: new THREE.Vector3(44, 3.6, 0) },
+        eden:      { pos: new THREE.Vector3(0, 8.8, -26.5),  target: new THREE.Vector3(0, 4.4, -48) }
+      };
+
+      let camGoalPos = null;
+      let camGoalTarget = null;
+      let currentFrequency = 432;
+
+      controls.addEventListener('start', () => {
+        camGoalPos = null;
+        camGoalTarget = null;
+      });
+
+      window.MERKAVAH_HALL = {
+        teleport: function (zoneKey) {
+          const z = ZONES[zoneKey];
+          if (!z) return;
+          camGoalPos = z.pos.clone();
+          camGoalTarget = z.target.clone();
+        },
+        setFrequency: function (hz) {
+          const num = Number(hz);
+          if (!isNaN(num) && num > 0) currentFrequency = num;
+        },
+        setColor: function (hex) {
+          merkabaMat.color.set(hex);
+          merkabaMat.emissive.set(hex);
+          waterMat.color.set(hex);
+          waterMat.emissive.set(hex);
+          resonancePointLight.color.set(hex);
+        },
+        openBook: function (bookId) { if (window.MERKAVAH_LIBRARY) window.MERKAVAH_LIBRARY.openBook(bookId); },
+        selectWing: function (sectionId) { if (window.MERKAVAH_LIBRARY) window.MERKAVAH_LIBRARY.selectWing(sectionId); },
+        getLibraryCatalog: function () { return window.MERKAVAH_LIBRARY ? window.MERKAVAH_LIBRARY.getCatalog() : []; }
+      };
+
+      // =========================================================================
+      // ANIMATION LOOP
+      // =========================================================================
+      const clock = new THREE.Clock();
+      const waterPos = waterGeo.attributes.position;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, 0.065);
+          controls.target.lerp(camGoalTarget, 0.065);
+          if (camera.position.distanceTo(camGoalPos) < 0.08) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        if (centerBookDisplay.visible && displayIntro > 0) {
+          const nextScale = centerBookDisplay.scale.x + (1 - centerBookDisplay.scale.x) * 0.12;
+          centerBookDisplay.scale.setScalar(nextScale);
+          displayIntro = Math.max(0, displayIntro - 0.018);
+          centerPageLeft.rotation.z += (-0.035 - centerPageLeft.rotation.z) * 0.09;
+          centerPageRight.rotation.z += (0.035 - centerPageRight.rotation.z) * 0.09;
+        }
+
+        merkabaGroup.rotation.y = t * 0.32;
+        merkabaGroup.rotation.x = Math.sin(t * 0.45) * 0.16;
+        merkabaGroup.position.y = 5.8 + Math.sin(t * 1.15) * 0.28;
+        haloRing1.rotation.z = t * 0.22;
+        haloRing2.rotation.x = -t * 0.18;
+
+        const fRatio = currentFrequency / 216;
+        for (let i = 0; i < waterPos.count; i++) {
+          const x = waterPos.getX(i);
+          const y = waterPos.getY(i);
+          const dist = Math.hypot(x, y);
+          if (dist < 5.75) {
+            const ang = Math.atan2(y, x);
+            const wave =
+              Math.sin(dist * (1.7 + fRatio * 0.35) - t * 3.1) * 0.095 +
+              Math.cos(ang * Math.round(4 + fRatio)) * Math.sin(dist * 0.9) * 0.045;
+            waterPos.setZ(i, wave);
+          } else {
+            waterPos.setZ(i, 0);
+          }
+        }
+        waterPos.needsUpdate = true;
+
+        waterfallRibbons.forEach((r, idx) => {
+          r.material.opacity = 0.38 + Math.sin(t * 4.2 + idx * 0.8) * 0.14;
+        });
+        chayotOrbs.forEach((orb, idx) => {
+          orb.rotation.y = t * 0.55 + idx;
+          orb.position.y = 3.45 + Math.sin(t * 1.4 + idx) * 0.22;
+        });
+        pond.material.emissiveIntensity = 0.24 + Math.sin(t * 1.8) * 0.06;
+
+        dustPoints.rotation.y = t * 0.03;
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    };
+  </script>
+</body>
+</html>
